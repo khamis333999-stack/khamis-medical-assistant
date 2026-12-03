@@ -16,7 +16,7 @@
     <meta name="description" content="منظم طبي يحفظ الملفات والمواعيد والفحوصات على جهازك. Medizinischer Organizer: Dateien, Termine und Vorsorge bleiben auf diesem Gerät. Keine Diagnose." />
     <meta name="keywords" content="مساعد طبي, ملفات طبية, مواعيد, فحوصات دورية, خميس, medizinischer Assistent, Krankenakte, Arzttermine, Vorsorge, Khamis" />
     <meta name="robots" content="index, follow" />
-    <link rel="canonical" href="https://khamis333999-stack.github.io/khamis-medical-assistant/" />
+    <link rel="canonical" href="https://khamis-assistant.netlify.app/" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect rx='8' width='32' height='32' fill='%230f6e6b'/%3E%3Cpath d='M15 7h2v18h-2zM7 15h18v2H7z' fill='white'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="styles.css" />
   </head>
@@ -157,6 +157,20 @@
             <ul id="home-files" class="list"></ul>
           </section>
         </div>
+        <form id="rate-form" class="card form-grid">
+          <h2 data-i18n="rateTitle">Rate this app</h2>
+          <p class="hint wide" data-i18n="rateHint">Choose 1 to 5. Only the rating is sent. Medical files stay on this device.</p>
+          <label><span data-i18n="rateTitle">Rate this app</span>
+            <select id="rate-score" required>
+              <option value="5">5</option>
+              <option value="4">4</option>
+              <option value="3">3</option>
+              <option value="2">2</option>
+              <option value="1">1</option>
+            </select>
+          </label>
+          <div class="form-actions"><button type="submit" data-i18n="rateSend">Send rating</button></div>
+        </form>
       </section>
 
       <section id="view-files" class="view" hidden>
@@ -603,6 +617,7 @@
           <select id="lock-ui-lang" class="lang-select" aria-label="Language"></select>
         </label>
         <label><span id="lock-user-label" data-i18n="user">Username</span><input id="lock-user" type="text" required maxlength="40" autocomplete="username" /></label>
+        <label id="lock-email-row"><span id="lock-email-label" data-i18n="email">Email</span><input id="lock-email" type="email" maxlength="120" autocomplete="email" /></label>
         <label><span id="lock-pass-label" data-i18n="pass">Password</span><input id="lock-pass" type="password" required minlength="4" autocomplete="new-password" /></label>
         <div class="form-actions wide">
           <button type="submit" id="lock-submit" data-i18n="enter">Log in</button>
@@ -632,7 +647,7 @@
       <p>
         هذا منظم شخصي للملفات والمواعيد والتذكيرات. لا يقدّم تشخيصاً ولا بديلاً عن الطبيب.
         فترات الفحوصات الدورية معلومات عامة شائعة في ألمانيا، والتغطية التأمينية الفعلية تختلف.
-        البيانات تُحفظ داخل متصفحك. لا يُرسل شيء إلى شبكة إلا إذا أدخلت رابط مساعدة آلية وضغطت زرها.
+        البيانات الطبية تُحفظ داخل متصفحك. عند إنشاء الحساب يُرسل البريد واسم المستخدم فقط، وعند التقييم يُرسل الرقم فقط. لا تُرسل التقارير ولا كلمة السر.
       </p>
     </footer>
 

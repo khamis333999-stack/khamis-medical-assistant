@@ -697,6 +697,9 @@ function paintLock(code) {
   const pass = $("lock-pass-label");
   if (user) user.textContent = text.user;
   if (pass) pass.textContent = text.pass;
+  if ($("lock-email-label")) $("lock-email-label").textContent = text.email || "Email";
+  if ($("lock-email-row")) $("lock-email-row").hidden = lockMode !== "create";
+  if ($("lock-email")) $("lock-email").required = lockMode === "create";
   if ($("lock-submit")) $("lock-submit").textContent = lockMode === "create" ? text.create : text.enter;
   if ($("lock-title")) $("lock-title").textContent = lockMode === "create" ? text.titleCreate : text.titleEnter;
   if ($("lock-switch")) $("lock-switch").textContent = lockMode === "create" ? text.switchEnter : text.switchCreate;
@@ -1025,7 +1028,32 @@ function downloadFile(file) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
+function registerSubscriber(email, name) {
+  fetch("/api/directory", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, name }),
+  }).catch(() => {});
+}
+
 function bind() {
+  if ($("rate-form")) {
+    $("rate-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const score = Number($("rate-score").value);
+      try {
+        const response = await fetch("/api/directory", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: "rating", score }),
+        });
+        if (!response.ok) throw new Error("rate");
+        toast(t("rateSend"));
+      } catch (error) {
+        toast(t("rateTitle"));
+      }
+    });
+  }
   document.body.addEventListener("click", async (event) => {
     const tab = event.target.closest("[data-view]");
     if (tab) {
@@ -2226,6 +2254,11 @@ async function main() {
     }
     const text = LOCK_TEXT[localStorage.getItem("khamis-ui-lang") || "en"] || LOCK_TEXT.ar;
     if (lockMode === "create") {
+      const email = ($("lock-email")?.value || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        toast(text.email || "Email");
+        return;
+      }
       if (record.list.some((item) => item.username === username)) {
         toast(text.taken);
         return;
@@ -2237,6 +2270,7 @@ async function main() {
       await put("settings", record);
       await put("settings", { id: "account", ...account });
       activeAccountId = account.id;
+      registerSubscriber(email, username);
       lockMode = "profile";
       applyLanguage(localStorage.getItem("khamis-ui-lang") || "en");
       return;

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Subscribers</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="card form-grid" style="max-width: 720px; margin: 24px auto;">
+      <h1>Subscribers</h1>
+      <p class="hint">Emails and ratings only. Medical files are not stored here.</p>
+      <label>Admin password
+        <input id="admin-pass" type="password" autocomplete="current-password" />
+      </label>
+      <div class="form-actions">
+        <button type="button" id="admin-load">Show list</button>
+        <button type="button" id="admin-forgot" class="ghost">Forgot password</button>
+      </div>
+      <form id="reset-form" class="form-grid" hidden>
+        <p class="hint">Enter the email or mobile number saved for the admin. A code is sent only if it matches. Medical files are not used.</p>
+        <label>Recovery method
+          <select id="reset-channel">
+            <option value="email">Email</option>
+            <option value="phone">Mobile number</option>
+          </select>
+        </label>
+        <label>Email or mobile
+          <input id="reset-contact" type="text" maxlength="120" autocomplete="username" />
+        </label>
+        <div class="form-actions"><button type="button" id="reset-send">Send code</button></div>
+        <label>Code
+          <input id="reset-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+        </label>
+        <label>New password
+          <input id="reset-next" type="password" minlength="8" autocomplete="new-password" />
+        </label>
+        <div class="form-actions"><button type="submit">Save new password</button></div>
+        <p id="reset-note" class="hint"></p>
+      </form>
+      <p id="admin-summary"></p>
+      <ul id="admin-list" class="list"></ul>
+    </main>
+    <script>
+      document.getElementById("admin-forgot").addEventListener("click", () => {
+        document.getElementById("reset-form").hidden = false;
+      });
+      document.getElementById("reset-send").addEventListener("click", async () => {
+        const note = document.getElementById("reset-note");
+        const response = await fetch("/api/directory", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kind: "reset-request",
+            channel: document.getElementById("reset-channel").value,
+            contact: document.getElementById("reset-contact").value,
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        note.textContent = data.message || "The request could not be sent.";
+      });
+      document.getElementById("reset-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const note = document.getElementById("reset-note");
+        const response = await fetch("/api/directory", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kind: "reset-confirm",
+            channel: document.getElementById("reset-channel").value,
+            contact: document.getElementById("reset-contact").value,
+            code: document.getElementById("reset-code").value,
+            nextPassword: document.getElementById("reset-next").value,
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        note.textContent = response.ok ? "The new password is saved. Use it above." : (data.message || "The code was not accepted.");
+      });
+      document.getElementById("admin-load").addEventListener("click", async () => {
+        const password = document.getElementById("admin-pass").value;
+        const summary = document.getElementById("admin-summary");
+        const list = document.getElementById("admin-list");
+        const response = await fetch("/api/directory", { headers: { Authorization: "Bearer " + password } });
+        if (!response.ok) {
+          summary.textContent = "The password was not accepted.";
+          list.replaceChildren();
+          return;
+        }
+        const data = await response.json();
+        summary.textContent = data.count + " subscribers. Average rating " + data.average + " from " + data.ratingCount + " ratings.";
+        list.innerHTML = (data.people || []).map((item) => {
+          const line = document.createElement("li");
+          line.textContent = (item.name ? item.name + " — " : "") + item.email;
+          return line.outerHTML;
+        }).join("");
+      });
+    </script>
+  </body>
+</html>
