@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f6e6b" />
+    <title>Khamis Medical Assistant</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="lang-bar">
+        <label class="lang-label"><span data-i18n="lang">Language</span>
+          <select id="ui-lang" class="lang-select" aria-label="Language"></select>
+        </label>
+        <a class="ghost" href="index.html" data-i18n="tabHome">Home</a>
+      </div>
+      <div class="brand">
+        <span class="mark" aria-hidden="true">+</span>
+        <div>
+          <h1 data-i18n="brand">Khamis Medical Assistant</h1>
+          <p data-i18n="sub">Your files and appointments stay on this device</p>
+        </div>
+      </div>
+      <nav class="tabs">
+        <a class="tab" href="index.html" data-i18n="tabHome">Home</a>
+        <a class="tab active" href="reports.html" data-i18n="tabReports">Reports</a>
+      </nav>
+    </header>
+    <main>
+      <form id="report-form" class="card form-grid">
+        <h2 data-i18n="reportsTitle">Medical reports</h2>
+        <p class="hint wide" data-i18n="reportsHint">Upload a PDF, an image, or a text file. The original stays on this device.</p>
+        <label><span data-i18n="reportsName">Title</span><input id="report-title" type="text" required maxlength="120" /></label>
+        <label><span data-i18n="reportsDate">Date</span><input id="report-date" type="date" required /></label>
+        <label class="wide"><span data-i18n="reportsFile">Report file</span><input id="report-file" type="file" accept="application/pdf,image/*,text/plain,.txt,.pdf,.png,.jpg,.jpeg,.webp" required /></label>
+        <div class="form-actions"><button type="submit" data-i18n="reportsSave">Save report</button></div>
+      </form>
+      <section class="panel">
+        <div class="panel-head"><h2 data-i18n="reportsTitle">Medical reports</h2></div>
+        <ul id="report-list" class="list"></ul>
+      </section>
+    </main>
+    <dialog id="report-view">
+      <div class="viewer-bar">
+        <strong id="report-view-title"></strong>
+        <button type="button" id="report-close" class="ghost" data-i18n="close">Close</button>
+      </div>
+      <div id="report-view-body"></div>
+    </dialog>
+    <script src="i18n.js"></script>
+    <script src="i18n-extra.js"></script>
+    <script src="reports.js"></script>
+  </body>
+</html>

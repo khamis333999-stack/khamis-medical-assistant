@@ -5,7 +5,7 @@ UI.sq = copyPack([
   "Shto në ekranin kryesor",
   "Ndihmë",
   "Mbyll",
-  "Khamis Medical Assistant",
+  "Khamis Asistent mjekësor",
   "Skedarët dhe takimet tuaja mbeten në këtë pajisje",
   "Dil",
   "Kreu",
@@ -80,7 +80,7 @@ UI.ja = copyPack([
   "ホーム画面に追加",
   "ヘルプ",
   "閉じる",
-  "Khamis Medical Assistant",
+  "Khamis 医療アシスタント",
   "ファイルと予約はこの端末に残ります",
   "ログアウト",
   "ホーム",
@@ -155,7 +155,7 @@ UI.ko = copyPack([
   "홈 화면에 추가",
   "도움말",
   "닫기",
-  "Khamis Medical Assistant",
+  "Khamis 의료 도우미",
   "파일과 예약은 이 기기에 남습니다",
   "로그아웃",
   "홈",
@@ -230,7 +230,7 @@ UI["zh-CN"] = copyPack([
   "添加到主屏幕",
   "帮助",
   "关闭",
-  "Khamis Medical Assistant",
+  "Khamis 医疗助手",
   "文件和预约留在这台设备上",
   "退出",
   "首页",
@@ -305,7 +305,7 @@ UI["zh-TW"] = copyPack([
   "加入主畫面",
   "說明",
   "關閉",
-  "Khamis Medical Assistant",
+  "Khamis 醫療助理",
   "檔案和預約留在這台裝置上",
   "登出",
   "首頁",
@@ -372,3 +372,42 @@ UI["zh-TW"] = copyPack([
   "選擇 1 到 5。只傳送評分。醫療檔案留在這台裝置上。",
   "傳送評分",
 ]);
+
+var BRANDS = {
+  ru: "Khamis Медицинский ассистент",
+  hi: "Khamis चिकित्सा सहायक",
+  fr: "Khamis Assistant médical",
+  es: "Khamis Asistente médico",
+  it: "Khamis Assistente medico",
+  pl: "Khamis Asystent medyczny",
+  nl: "Khamis Medisch assistent",
+  pt: "Khamis Assistente médico",
+  el: "Khamis Ιατρικός βοηθός",
+  sv: "Khamis Medicinsk assistent",
+  nb: "Khamis Medisinsk assistent",
+  da: "Khamis Medicinsk assistent",
+  fi: "Khamis Lääketieteellinen avustaja",
+  cs: "Khamis Zdravotní asistent",
+  hu: "Khamis Orvosi asszisztens",
+  ro: "Khamis Asistent medical",
+  bg: "Khamis Медицински асистент",
+  hr: "Khamis Medicinski asistent",
+  sr: "Khamis Медицински асистент",
+  sl: "Khamis Medicinski asistent",
+  sk: "Khamis Zdravotný asistent",
+  lt: "Khamis Medicinos asistentas",
+  lv: "Khamis Medicīnas asistents",
+  et: "Khamis Meditsiiniassistent",
+  ga: "Khamis Cúntóir leighis",
+  mt: "Khamis Assistent mediku",
+};
+Object.keys(BRANDS).forEach(function (code) {
+  UI[code] = UI[code] || {};
+  UI[code].brand = BRANDS[code];
+});
+
+["tabReports", "reportsTitle", "reportsHint", "reportsName", "reportsDate", "reportsFile", "reportsSave", "reportsEmpty", "reportsOpen", "reportsDelete", "reportsBad"].forEach(function (key) {
+  Object.keys(UI).forEach(function (code) {
+    if (!UI[code][key]) UI[code][key] = UI.en[key];
+  });
+});

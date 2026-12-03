@@ -6,15 +6,15 @@
     <meta name="theme-color" content="#0f6e6b" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="خميس ميديكال" />
+    <meta name="apple-mobile-web-app-title" content="خميس الرفيق الطبي" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="manifest.json" />
     <link rel="apple-touch-icon" href="icon-192.png" />
     <meta name="referrer" content="no-referrer" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.paypal.com https://www.paypalobjects.com; style-src 'self'; img-src 'self' data: blob: https://www.paypalobjects.com; connect-src 'self' https:; frame-src https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com; base-uri 'self'; form-action 'self'" />
-    <title>Khamis Medical Assistant | خميس ميديكال أسستنت | Medizinischer Assistent</title>
+    <title>Khamis Medical Assistant</title>
     <meta name="description" content="منظم طبي يحفظ الملفات والمواعيد والفحوصات على جهازك. Medizinischer Organizer: Dateien, Termine und Vorsorge bleiben auf diesem Gerät. Keine Diagnose." />
-    <meta name="keywords" content="مساعد طبي, ملفات طبية, مواعيد, فحوصات دورية, خميس, medizinischer Assistent, Krankenakte, Arzttermine, Vorsorge, Khamis" />
+    <meta name="keywords" content="الرفيق الطبي, ملفات طبية, مواعيد, فحوصات دورية, خميس, medizinischer Assistent, Krankenakte, Arzttermine, Vorsorge, Khamis" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://khamis-assistant.netlify.app/" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect rx='8' width='32' height='32' fill='%230f6e6b'/%3E%3Cpath d='M15 7h2v18h-2zM7 15h18v2H7z' fill='white'/%3E%3C/svg%3E" />
@@ -42,6 +42,7 @@
       <nav class="tabs" aria-label="أقسام التطبيق">
         <button type="button" class="tab active" data-view="home" data-i18n="tabHome">Home</button>
         <button type="button" class="tab" data-view="files" data-i18n="tabFiles">Files</button>
+        <a class="tab" href="reports.html" data-i18n="tabReports">Reports</a>
         <button type="button" class="tab" data-view="appointments" data-i18n="tabAppt">Appointments</button>
         <button type="button" class="tab" data-view="reminders" data-i18n="tabRem">Reminders</button>
         <button type="button" class="tab" data-view="screenings" data-i18n="tabScreen">Screenings</button>
@@ -59,13 +60,13 @@
 
     <main>
       <section id="view-home" class="view">
-        <section class="hero" aria-label="غلاف خميس ميديكال أسستنت">
+        <section class="hero" aria-label="غلاف خميس الرفيق الطبي">
           <div class="hero-copy">
             <p class="hero-kicker" data-i18n="hello">Welcome</p>
             <h2 data-i18n="heroTitle">Your medical files in a calm, safe place</h2>
             <p data-i18n="heroBody">Save reports and appointments on this device and open them whenever you want.</p>
           </div>
-          <img class="hero-art" src="cover-banner.jpg" width="1200" height="400" alt="غلاف خميس ميديكال أسستنت" decoding="async" />
+          <img class="hero-art" src="cover-banner.jpg" width="1200" height="400" alt="غلاف خميس الرفيق الطبي" decoding="async" />
         </section>
         <section class="upload-zone" id="upload-zone">
           <h2 data-i18n="uploadTitle">Upload reports and images</h2>

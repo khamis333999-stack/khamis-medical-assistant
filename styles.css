@@ -164,6 +164,8 @@ button, input, select { font: inherit; color: inherit; }
   padding: 10px 16px;
   border-radius: 999px;
   color: var(--muted);
+  text-decoration: none;
+  display: inline-block;
 }
 
 .tab.active { background: var(--teal); color: white; }
