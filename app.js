@@ -602,20 +602,45 @@ function emptyItem(text) {
   return `<li class="empty">${text}</li>`;
 }
 
+let lockMode = "enter";
+const LOCK_TEXT = {
+  ar: { user: "اسم المستخدم", pass: "كلمة السر", enter: "دخول", create: "حفظ والدخول", titleEnter: "دخول", titleCreate: "إنشاء قفل محلي", lang: "اللغة" },
+  de: { user: "Benutzername", pass: "Passwort", enter: "Anmelden", create: "Speichern und anmelden", titleEnter: "Anmeldung", titleCreate: "Lokale Sperre anlegen", lang: "Sprache" },
+  uk: { user: "Ім'я користувача", pass: "Пароль", enter: "Увійти", create: "Зберегти і увійти", titleEnter: "Вхід", titleCreate: "Створити локальний замок", lang: "Мова" },
+  tr: { user: "Kullanıcı adı", pass: "Parola", enter: "Giriş", create: "Kaydet ve gir", titleEnter: "Giriş", titleCreate: "Yerel kilit oluştur", lang: "Dil" },
+  en: { user: "Username", pass: "Password", enter: "Log in", create: "Save and enter", titleEnter: "Log in", titleCreate: "Create a local lock", lang: "Language" },
+};
+
+function paintLock(code) {
+  const text = LOCK_TEXT[code] || LOCK_TEXT.ar;
+  const user = $("lock-user-label");
+  const pass = $("lock-pass-label");
+  if (user) user.textContent = text.user;
+  if (pass) pass.textContent = text.pass;
+  if ($("lock-submit")) $("lock-submit").textContent = lockMode === "create" ? text.create : text.enter;
+  if ($("lock-title")) $("lock-title").textContent = lockMode === "create" ? text.titleCreate : text.titleEnter;
+  document.querySelectorAll("#lock .lang-label").forEach((node) => {
+    node.textContent = text.lang;
+  });
+}
+
 function applyLanguage(code) {
   const names = { ar: "العربية", de: "الألمانية", uk: "الأوكرانية", tr: "التركية", en: "الإنجليزية" };
   if (!names[code]) return;
-  document.documentElement.lang = code === "en" ? "en" : code;
-  document.querySelectorAll(".lang-btn").forEach((button) => {
+  localStorage.setItem("khamis-ui-lang", code);
+  document.documentElement.lang = code === "uk" ? "uk" : code;
+  document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll(".lang-btn[data-lang]").forEach((button) => {
     button.classList.toggle("active", button.dataset.lang === code);
   });
+  paintLock(code);
   if ($("file-lang")) $("file-lang").value = code;
   if ($("specialty-lang")) {
     $("specialty-lang").value = code;
     $("specialty-lang").dispatchEvent(new Event("change"));
   }
   if ($("translate-lang")) $("translate-lang").value = code;
-  toast(`اللغة: ${names[code]}`);
+  if (!document.body.classList.contains("locked")) toast(`اللغة: ${names[code]}`);
 }
 
 function showView(name) {
@@ -1878,8 +1903,8 @@ async function main() {
   bind();
   const settings = await getAll("settings");
   const account = settings.find((item) => item.id === "account");
-  $("lock-title").textContent = account ? "دخول" : "إنشاء قفل محلي";
-  $("lock-submit").textContent = account ? "دخول" : "حفظ والدخول";
+  lockMode = account ? "enter" : "create";
+  applyLanguage(localStorage.getItem("khamis-ui-lang") || "ar");
   ["pointerdown", "keydown"].forEach((type) => document.addEventListener(type, () => {
     if (!document.body.classList.contains("locked")) armIdle();
   }));
