@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="icon-192.png" />
     <meta name="referrer" content="no-referrer" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.paypal.com https://www.paypalobjects.com; style-src 'self'; img-src 'self' data: blob: https://www.paypalobjects.com; connect-src 'self' https:; frame-src https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com; base-uri 'self'; form-action 'self'" />
-    <title>خميس ميديكال أسستنت</title>
+    <title>Khamis Medical Assistant</title>
     <meta
       name="description"
       content="يحفظ الملفات الطبية على جهازك ويذكّرك بالمواعيد."
@@ -22,39 +22,38 @@
   </head>
   <body>
     <header class="top">
-      <div class="lang-bar" role="group" aria-label="اختيار اللغة">
-        <span class="lang-label">اللغة</span>
-        <button type="button" class="lang-btn active" data-lang="ar">العربية</button>
-        <button type="button" class="lang-btn" data-lang="de">Deutsch</button>
-        <button type="button" class="lang-btn" data-lang="uk">Українська</button>
-        <button type="button" class="lang-btn" data-lang="tr">Türkçe</button>
-        <button type="button" class="lang-btn" data-lang="en">English</button>
-        <button type="button" id="sound-enable" class="lang-btn">تفعيل الصوت</button>
-        <button type="button" class="ai-open" data-view="assist">اقتراحات الذكاء الاصطناعي</button>
-        <button type="button" id="install-app" class="ai-open" hidden>أضف إلى الشاشة الرئيسية</button>
+      <div class="lang-bar" role="group" aria-label="Language">
+        <label class="lang-label"><span data-i18n="lang">Language</span>
+          <select id="ui-lang" class="lang-select" aria-label="Language"></select>
+        </label>
+        <button type="button" id="open-help" class="lang-btn" data-i18n="help">Help</button>
+        <button type="button" id="sound-enable" class="lang-btn" data-i18n="sound">Enable sound</button>
+        <button type="button" class="ai-open" data-view="assist" data-i18n="ai">AI suggestions</button>
+        <button type="button" id="install-app" class="ai-open" data-i18n="install" hidden>Add to home screen</button>
       </div>
       <div class="brand">
         <span class="mark" aria-hidden="true">+</span>
         <div>
-          <h1>خميس ميديكال أسستنت</h1>
-          <p>ملفاتك ومواعيدك تبقى على هذا الجهاز</p>
-          <button type="button" id="logout" class="ghost">خروج</button>
+          <h1 data-i18n="brand">Khamis Medical Assistant</h1>
+          <p data-i18n="sub">Your files and appointments stay on this device</p>
+          <button type="button" id="logout" class="ghost" data-i18n="logout">Log out</button>
         </div>
       </div>
       <nav class="tabs" aria-label="أقسام التطبيق">
-        <button type="button" class="tab active" data-view="home">الرئيسية</button>
-        <button type="button" class="tab" data-view="files">الملفات</button>
-        <button type="button" class="tab" data-view="appointments">المواعيد</button>
-        <button type="button" class="tab" data-view="reminders">التذكيرات</button>
-        <button type="button" class="tab" data-view="screenings">الفحوصات الدورية</button>
-        <button type="button" class="tab" data-view="labs">التحاليل</button>
-        <button type="button" class="tab" data-view="assist">اقتراحات الذكاء الاصطناعي</button>
-        <button type="button" class="tab" data-view="archive">الأرشيف</button>
-        <button type="button" class="tab" data-view="aok">التأمين</button>
-        <button type="button" class="tab" data-view="herbs">نباتات</button>
-        <button type="button" class="tab" data-view="specialties">الاختصاصات</button>
-        <button type="button" class="tab" data-view="scans">مقارنة الأشعة</button>
-        <button type="button" class="tab" data-view="billing">الاشتراك</button>
+        <button type="button" class="tab active" data-view="home" data-i18n="tabHome">Home</button>
+        <button type="button" class="tab" data-view="files" data-i18n="tabFiles">Files</button>
+        <button type="button" class="tab" data-view="appointments" data-i18n="tabAppt">Appointments</button>
+        <button type="button" class="tab" data-view="reminders" data-i18n="tabRem">Reminders</button>
+        <button type="button" class="tab" data-view="screenings" data-i18n="tabScreen">Screenings</button>
+        <button type="button" class="tab" data-view="labs" data-i18n="tabLabs">Labs</button>
+        <button type="button" class="tab" data-view="assist" data-i18n="ai">AI suggestions</button>
+        <button type="button" class="tab" data-view="archive" data-i18n="tabArchive">Archive</button>
+        <button type="button" class="tab" data-view="aok" data-i18n="tabIns">Insurance</button>
+        <button type="button" class="tab" data-view="herbs" data-i18n="tabHerbs">Herbs</button>
+        <button type="button" class="tab" data-view="specialties" data-i18n="tabSpec">Specialties</button>
+        <button type="button" class="tab" data-view="scans" data-i18n="tabScans">X-ray compare</button>
+        <button type="button" class="tab" data-view="billing" data-i18n="tabBill">Subscription</button>
+        <button type="button" class="tab" data-view="help" data-i18n="help">Help</button>
       </nav>
     </header>
 
@@ -62,15 +61,15 @@
       <section id="view-home" class="view">
         <section class="hero" aria-label="غلاف خميس ميديكال أسستنت">
           <div class="hero-copy">
-            <p class="hero-kicker">أهلاً بك</p>
-            <h2>ملفاتك الطبية في مكان هادئ وآمن</h2>
-            <p>احفظ التقارير والمواعيد على هذا الجهاز، وارجع إليها متى شئت.</p>
+            <p class="hero-kicker" data-i18n="hello">Welcome</p>
+            <h2 data-i18n="heroTitle">Your medical files in a calm, safe place</h2>
+            <p data-i18n="heroBody">Save reports and appointments on this device and open them whenever you want.</p>
           </div>
           <img class="hero-art" src="cover-banner.jpg" width="1200" height="400" alt="غلاف خميس ميديكال أسستنت" />
         </section>
         <section class="upload-zone" id="upload-zone">
-          <h2>رفع التقارير والأشعة</h2>
-          <p>اسحب ملف PDF أو نصاً أو صورة JPG أو PNG إلى هنا، أو اضغط الزر. تُحفظ على هذا الجهاز.</p>
+          <h2 data-i18n="uploadTitle">Upload reports and images</h2>
+          <p data-i18n="uploadBody">Drop a PDF, text, JPG, or PNG here, or use the button. Files stay on this device.</p>
           <input id="upload-input" type="file" accept=".pdf,.txt,.csv,text/plain,application/pdf,image/jpeg,image/png" multiple />
           <div id="upload-preview" class="scan-grid"></div>
         </section>
@@ -117,20 +116,20 @@
         </div>
         <div class="qr-card">
           <canvas id="site-qr" width="148" height="148" aria-label="رمز الموقع"></canvas>
-          <p>امسح الرمز لفتح الموقع على الهاتف.</p>
+          <p data-i18n="qr">Scan the code to open the site on your phone.</p>
         </div>
         <div class="stats">
           <article class="stat">
             <span id="stat-files">0</span>
-            <small>ملف طبي</small>
+            <small data-i18n="statFile">Medical file</small>
           </article>
           <article class="stat">
             <span id="stat-upcoming">0</span>
-            <small>موعد قادم</small>
+            <small data-i18n="statNext">Upcoming visit</small>
           </article>
           <article class="stat">
             <span id="stat-soon">0</span>
-            <small>خلال يومين</small>
+            <small data-i18n="statSoon">Within two days</small>
           </article>
         </div>
 
@@ -597,21 +596,18 @@
 
     <div id="lock" class="lock">
       <form id="lock-form" class="card form-grid">
-        <h2 id="lock-title">دخول محلي</h2>
-        <p class="hint wide">يُحفظ على هذا المتصفح فقط. بعد الخمول لعشر دقائق تُقفل الصفحة.</p>
-        <div class="lock-lang wide" role="group" aria-label="اختيار اللغة بجانب اسم المستخدم">
-          <span class="lang-label">اللغة</span>
-          <button type="button" class="lang-btn active" data-lang="ar">العربية</button>
-          <button type="button" class="lang-btn" data-lang="de">Deutsch</button>
-          <button type="button" class="lang-btn" data-lang="uk">Українська</button>
-          <button type="button" class="lang-btn" data-lang="tr">Türkçe</button>
-          <button type="button" class="lang-btn" data-lang="en">English</button>
-        </div>
-        <label><span id="lock-user-label">اسم المستخدم</span><input id="lock-user" type="text" required maxlength="40" autocomplete="username" /></label>
-        <label><span id="lock-pass-label">كلمة السر</span><input id="lock-pass" type="password" required minlength="4" autocomplete="new-password" /></label>
+        <h2 id="lock-title" data-i18n="titleEnter">Log in</h2>
+        <p class="hint wide" data-i18n="lockHint">Saved only in this browser. The page locks after ten idle minutes.</p>
+        <label class="lock-lang wide">
+          <span class="lang-label" data-i18n="lang">Language</span>
+          <select id="lock-ui-lang" class="lang-select" aria-label="Language"></select>
+        </label>
+        <label><span id="lock-user-label" data-i18n="user">Username</span><input id="lock-user" type="text" required maxlength="40" autocomplete="username" /></label>
+        <label><span id="lock-pass-label" data-i18n="pass">Password</span><input id="lock-pass" type="password" required minlength="4" autocomplete="new-password" /></label>
         <div class="form-actions wide">
-          <button type="submit" id="lock-submit">دخول</button>
-          <button type="button" id="lock-switch" class="ghost">إنشاء حساب</button>
+          <button type="submit" id="lock-submit" data-i18n="enter">Log in</button>
+          <button type="button" id="lock-switch" class="ghost" data-i18n="switchCreate">Create account</button>
+          <button type="button" id="open-help-lock" class="ghost" data-i18n="help">Help</button>
         </div>
       </form>
       <form id="profile-setup" class="card form-grid" hidden>
@@ -648,12 +644,32 @@
       <div id="viewer-body"></div>
     </dialog>
 
+    <dialog id="help-dialog">
+      <div class="viewer-bar">
+        <strong data-i18n="helpTitle">How to use this app</strong>
+        <button type="button" id="help-close" class="ghost" data-i18n="close">Close</button>
+      </div>
+      <div class="card">
+        <p class="hint" data-i18n="helpIntro">Follow these steps. The app organizes your files. It does not diagnose and it does not replace a doctor.</p>
+        <ol class="help-steps">
+          <li><h3 data-i18n="h1t">Create an account</h3><p data-i18n="h1b">Choose a username and a password. The password is not saved as readable text. It only unlocks this browser.</p></li>
+          <li><h3 data-i18n="h2t">Enter your medical details</h3><p data-i18n="h2b">After the password, add your name, age, sex, weight, height, and conditions. Saving creates your medical file on this device.</p></li>
+          <li><h3 data-i18n="h3t">Upload reports and X-rays</h3><p data-i18n="h3b">On Home, drop a PDF, a text file, a JPG, or a PNG. The file stays in this browser.</p></li>
+          <li><h3 data-i18n="h4t">Read the screenings</h3><p data-i18n="h4b">Open Screenings. The list follows the age and sex you saved. It is general information, not a medical decision.</p></li>
+          <li><h3 data-i18n="h5t">Use reminders</h3><p data-i18n="h5b">Open Reminders, add a title and a date, and allow notifications if you want an alert. A notice also appears inside the page.</p></li>
+          <li><h3 data-i18n="h6t">Choose a language</h3><p data-i18n="h6b">Use the language list at the top, or on the login card. English is the first language. Your choice is kept for the next visit.</p></li>
+          <li><h3 data-i18n="h7t">Install the app on your phone</h3><p data-i18n="h7b">On Android, choose Add to home screen when the browser offers it. On iPhone, open Share, then Add to Home Screen. The site then opens like an app. The host must use HTTPS.</p></li>
+        </ol>
+      </div>
+    </dialog>
     <div id="toast" role="status" aria-live="polite"></div>
     <script src="german.js"></script>
     <script src="screenings.js"></script>
     <script src="extras.js"></script>
     <script src="billing.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+    <script src="i18n.js"></script>
+    <script src="i18n-extra.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

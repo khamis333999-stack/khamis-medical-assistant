@@ -624,7 +624,18 @@ const MAP_TEXT = {
 };
 
 function mapText() {
-  return MAP_TEXT[localStorage.getItem("khamis-ui-lang") || "ar"] || MAP_TEXT.ar;
+  const code = localStorage.getItem("khamis-ui-lang") || "en";
+  const legacy = MAP_TEXT[code] || MAP_TEXT.en;
+  return new Proxy(legacy, {
+    get(target, prop) {
+      if (typeof prop !== "string") return target[prop];
+      if (typeof t === "function") {
+        const value = t(prop);
+        if (value && value !== prop) return value;
+      }
+      return target[prop];
+    },
+  });
 }
 
 function paintMaps(code) {
@@ -671,7 +682,17 @@ function openDoctorMap(query) {
 }
 
 function paintLock(code) {
-  const text = LOCK_TEXT[code] || LOCK_TEXT.ar;
+  const legacy = LOCK_TEXT[code] || LOCK_TEXT.en;
+  const text = new Proxy(legacy, {
+    get(target, prop) {
+      if (typeof prop !== "string") return target[prop];
+      if (typeof t === "function") {
+        const value = t(prop);
+        if (value && value !== prop) return value;
+      }
+      return target[prop];
+    },
+  });
   const user = $("lock-user-label");
   const pass = $("lock-pass-label");
   if (user) user.textContent = text.user;
@@ -699,24 +720,35 @@ function paintLock(code) {
   if ($("profile-setup")) $("profile-setup").hidden = lockMode !== "profile";
 }
 
-function applyLanguage(code) {
-  const names = { ar: "العربية", de: "الألمانية", uk: "الأوكرانية", tr: "التركية", en: "الإنجليزية" };
-  if (!names[code]) return;
-  localStorage.setItem("khamis-ui-lang", code);
-  document.documentElement.lang = code === "uk" ? "uk" : code;
-  document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
-  document.querySelectorAll(".lang-btn[data-lang]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.lang === code);
+function mountLangSelects() {
+  if (typeof LANGS === "undefined") return;
+  const html = LANGS.map(([code, name]) => `<option value="${code}">${name}</option>`).join("");
+  document.querySelectorAll("select.lang-select").forEach((sel) => {
+    sel.innerHTML = html;
+    sel.addEventListener("change", () => applyLanguage(sel.value));
   });
+}
+
+function applyLanguage(code) {
+  if (typeof LANGS === "undefined" || !LANGS.some(([id]) => id === code)) code = "en";
+  localStorage.setItem("khamis-ui-lang", code);
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
+  document.title = t("brand");
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    if (el.childElementCount === 0) el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll("select.lang-select").forEach((sel) => { sel.value = code; });
   paintLock(code);
   paintMaps(code);
-  if ($("file-lang")) $("file-lang").value = code;
-  if ($("specialty-lang")) {
+  const fileLang = $("file-lang");
+  if (fileLang && [...fileLang.options].some((option) => option.value === code)) fileLang.value = code;
+  if ($("specialty-lang") && [...$("specialty-lang").options].some((option) => option.value === code)) {
     $("specialty-lang").value = code;
     $("specialty-lang").dispatchEvent(new Event("change"));
   }
-  if ($("translate-lang")) $("translate-lang").value = code;
-  if (!document.body.classList.contains("locked")) toast(`اللغة: ${names[code]}`);
+  if ($("translate-lang") && [...$("translate-lang").options].some((option) => option.value === code)) $("translate-lang").value = code;
+  if (!document.body.classList.contains("locked") && typeof render === "function") render();
 }
 
 function showView(name) {
@@ -997,6 +1029,10 @@ function bind() {
   document.body.addEventListener("click", async (event) => {
     const tab = event.target.closest("[data-view]");
     if (tab) {
+      if (tab.dataset.view === "help") {
+        $("help-dialog").showModal();
+        return;
+      }
       showView(tab.dataset.view);
       return;
     }
@@ -1517,9 +1553,11 @@ function bind() {
       ? "احفظ صورتين على الأقل من تاريخين مختلفين للمقارنة."
       : `مقارنة بصرية بين ${dates[0]} و${dates[dates.length - 1]}. المتصفح لا يقرأ الأشعة ولا يصف فرقاً طبياً. أي اختلاف يقرره طبيب الأشعة.`;
   });
-  document.querySelectorAll(".lang-btn[data-lang]").forEach((button) => {
-    button.addEventListener("click", () => applyLanguage(button.dataset.lang));
-  });
+  mountLangSelects();
+  const openHelp = () => $("help-dialog").showModal();
+  $("open-help").addEventListener("click", openHelp);
+  $("open-help-lock").addEventListener("click", openHelp);
+  $("help-close").addEventListener("click", () => $("help-dialog").close());
   $("sound-enable").addEventListener("click", async () => {
     const ready = await enableSound();
     if (ready) chime("save");
@@ -2045,7 +2083,7 @@ async function haversineKm(aLat, aLng, bLat, bLng) {
 function renderSpecialtySuggestions() {
   const list = $("specialist-suggestions");
   if (!list) return;
-  const code = localStorage.getItem("khamis-ui-lang") || "ar";
+  const code = localStorage.getItem("khamis-ui-lang") || "en";
   const picks = matchSpecialties(profile.conditions || "").slice(0, 4);
   const text = mapText();
   list.innerHTML = picks.length
@@ -2068,7 +2106,7 @@ async function findSpecialists() {
   }
   mapsKey = key;
   await put("settings", { id: "maps", apiKey: key });
-  const code = localStorage.getItem("khamis-ui-lang") || "ar";
+  const code = localStorage.getItem("khamis-ui-lang") || "en";
   const picks = matchSpecialties(profile.conditions || "").slice(0, 3);
   const queries = picks.length ? picks : [{ de: "Facharzt", ar: "اختصاصي", en: "specialist", uk: "фахівець", tr: "uzman" }];
   let here = null;
@@ -2160,8 +2198,10 @@ async function main() {
   const accountList = (settings.find((item) => item.id === "accounts") || {}).list || [];
   const legacy = settings.find((item) => item.id === "account");
   lockMode = accountList.length || legacy ? "enter" : "create";
-  applyLanguage(localStorage.getItem("khamis-ui-lang") || "ar");
+  restoreLocalFrom(settings);
+  applyLanguage(localStorage.getItem("khamis-ui-lang") || "en");
   armInstall();
+  armDataGuard();
   ["pointerdown", "keydown"].forEach((type) => document.addEventListener(type, () => {
     if (!document.body.classList.contains("locked")) armIdle();
   }));
@@ -2170,7 +2210,7 @@ async function main() {
   });
   $("lock-switch").addEventListener("click", () => {
     lockMode = lockMode === "create" ? "enter" : "create";
-    applyLanguage(localStorage.getItem("khamis-ui-lang") || "ar");
+    applyLanguage(localStorage.getItem("khamis-ui-lang") || "en");
   });
   $("lock-form").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -2184,7 +2224,7 @@ async function main() {
       if (legacy.profileDone == null) legacy.profileDone = true;
       record.list.push(legacy);
     }
-    const text = LOCK_TEXT[localStorage.getItem("khamis-ui-lang") || "ar"] || LOCK_TEXT.ar;
+    const text = LOCK_TEXT[localStorage.getItem("khamis-ui-lang") || "en"] || LOCK_TEXT.ar;
     if (lockMode === "create") {
       if (record.list.some((item) => item.username === username)) {
         toast(text.taken);
@@ -2198,7 +2238,7 @@ async function main() {
       await put("settings", { id: "account", ...account });
       activeAccountId = account.id;
       lockMode = "profile";
-      applyLanguage(localStorage.getItem("khamis-ui-lang") || "ar");
+      applyLanguage(localStorage.getItem("khamis-ui-lang") || "en");
       return;
     }
     const account = record.list.find((item) => item.username === username);
@@ -2217,7 +2257,7 @@ async function main() {
     await put("settings", { id: "account", ...account });
     if (!account.profileDone) {
       lockMode = "profile";
-      applyLanguage(localStorage.getItem("khamis-ui-lang") || "ar");
+      applyLanguage(localStorage.getItem("khamis-ui-lang") || "en");
       return;
     }
     await openApp();
@@ -2245,7 +2285,7 @@ async function main() {
       note: conditions,
       addedAt: Date.now(),
       text: summary,
-      language: localStorage.getItem("khamis-ui-lang") || "ar",
+      language: localStorage.getItem("khamis-ui-lang") || "en",
       parsed: { patient: fullName, diagnosis: conditions, age: String(ageYears), sex },
     });
     const saved = await getAll("settings");
@@ -2263,6 +2303,71 @@ async function main() {
 
 let activeAccountId = "";
 let installPrompt = null;
+
+function localSnapshot() {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (!key || key === "khamis-local-backup") continue;
+    data[key] = localStorage.getItem(key);
+  }
+  return data;
+}
+
+function restoreLocalFrom(settings) {
+  try {
+    const stored = (settings || []).find((item) => item.id === "localBackup");
+    let data = stored?.data;
+    if (!data) {
+      const raw = localStorage.getItem("khamis-local-backup");
+      if (raw) data = JSON.parse(raw).data;
+    }
+    if (!data) return;
+    Object.entries(data).forEach(([key, value]) => {
+      if (key !== "khamis-local-backup" && localStorage.getItem(key) == null && typeof value === "string") {
+        localStorage.setItem(key, value);
+      }
+    });
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+async function backupLocalStorage() {
+  try {
+    const data = localSnapshot();
+    const savedAt = Date.now();
+    localStorage.setItem("khamis-local-backup", JSON.stringify({ savedAt, data }));
+    await put("settings", { id: "localBackup", savedAt, data });
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function armDataGuard() {
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./service-worker.js").catch((error) => console.error(error));
+  }
+  backupLocalStorage();
+  setInterval(backupLocalStorage, 120000);
+  document.addEventListener("input", (event) => {
+    if (event.target.closest("form")) formDirty = true;
+  });
+  document.addEventListener("submit", () => { formDirty = false; });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") backupLocalStorage();
+  });
+  window.addEventListener("pagehide", () => backupLocalStorage());
+  window.addEventListener("beforeunload", (event) => {
+    backupLocalStorage();
+    if (!formDirty) return;
+    event.preventDefault();
+    event.returnValue = "";
+  });
+}
+
+let formDirty = false;
 
 function armInstall() {
   const button = $("install-app");

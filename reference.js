@@ -1,0 +1,76 @@
+const REF_COPY = {
+  ar: {
+    tab: "مرجع تعليمي",
+    title: "أمثلة طبيعية للتعليم",
+    intro: "هذه رسوم توضيحية وقيم عامة للبالغين. ليست صور مريض وليست نتيجة مختبرك. مدى ورقة التحليل هو المرجع.",
+    chest: "مخطط تعليمي لصدر طبيعي",
+    bone: "مخطط تعليمي لعظم طبيعي",
+    labs: "نوافذ رقمية شائعة للتحاليل",
+    low: "أدنى",
+    high: "أعلى",
+    unit: "الوحدة",
+  },
+  de: {
+    tab: "Referenz",
+    title: "Normale Beispiele zur Einordnung",
+    intro: "Das sind Schemazeichnungen und häufig gedruckte Erwachsenenwerte. Kein Patientenbild und kein Laborbefund. Der Bereich auf dem Laborblatt gilt.",
+    chest: "Lernschema eines unauffälligen Brustkorbs",
+    bone: "Lernschema eines unauffälligen Röhrenknochens",
+    labs: "Häufig gedruckte Zahlenfenster",
+    low: "unten",
+    high: "oben",
+    unit: "Einheit",
+  },
+  en: {
+    tab: "Reference",
+    title: "Normal examples for learning",
+    intro: "These are schematic drawings and commonly printed adult windows. They are not a patient image and not your lab report. The range on the lab sheet is the reference.",
+    chest: "Educational outline of a normal chest",
+    bone: "Educational outline of a normal long bone",
+    labs: "Commonly printed numeric windows",
+    low: "lower",
+    high: "upper",
+    unit: "Unit",
+  },
+  uk: {
+    tab: "Довідник",
+    title: "Нормальні приклади для навчання",
+    intro: "Це схеми та часто друковані вікна для дорослих. Це не знімок пацієнта і не ваш аналіз. Межі на бланку лабораторії є орієнтиром.",
+    chest: "Навчальна схема звичайної грудної клітки",
+    bone: "Навчальна схема звичайної трубчастої кістки",
+    labs: "Часто друковані числові вікна",
+    low: "нижче",
+    high: "вище",
+    unit: "Одиниця",
+  },
+  tr: {
+    tab: "Referans",
+    title: "Öğrenmek için normal örnekler",
+    intro: "Bunlar şema çizimler ve sık basılan erişkin aralıklarıdır. Hasta görüntüsü veya sizin laboratuvar raporunuz değildir. Rapordaki aralık geçerlidir.",
+    chest: "Normal göğüs için eğitim şeması",
+    bone: "Normal uzun kemik için eğitim şeması",
+    labs: "Sık basılan sayı aralıkları",
+    low: "alt",
+    high: "üst",
+    unit: "Birim",
+  },
+};
+
+const REF_RANGES = [
+  { name: { ar: "كريات بيضاء", de: "Leukozyten", en: "White cells", uk: "Лейкоцити", tr: "Lökosit" }, low: "4", high: "11", unit: "10⁹/L" },
+  { name: { ar: "هيموغلوبين", de: "Hämoglobin", en: "Hemoglobin", uk: "Гемоглобін", tr: "Hemoglobin" }, low: "12", high: "17.5", unit: "g/dl" },
+  { name: { ar: "صفائح", de: "Thrombozyten", en: "Platelets", uk: "Тромбоцити", tr: "Trombosit" }, low: "150", high: "400", unit: "10⁹/L" },
+  { name: { ar: "سكر صيامي شائع", de: "Nüchtern-Glukose", en: "Fasting glucose", uk: "Глюкоза натще", tr: "Açlık glukozu" }, low: "70", high: "99", unit: "mg/dl" },
+  { name: { ar: "HbA1c مثال شائع", de: "HbA1c, oft gedruckt", en: "HbA1c, often printed", uk: "HbA1c, часто друкують", tr: "HbA1c, sık basılan" }, low: "", high: "5.7", unit: "%" },
+  { name: { ar: "كوليسترول كلي", de: "Gesamtcholesterin", en: "Total cholesterol", uk: "Загальний холестерин", tr: "Toplam kolesterol" }, low: "", high: "200", unit: "mg/dl" },
+  { name: { ar: "LDL", de: "LDL", en: "LDL", uk: "LDL", tr: "LDL" }, low: "", high: "130", unit: "mg/dl" },
+  { name: { ar: "HDL", de: "HDL", en: "HDL", uk: "HDL", tr: "HDL" }, low: "40", high: "", unit: "mg/dl" },
+  { name: { ar: "الدهون الثلاثية", de: "Triglyceride", en: "Triglycerides", uk: "Тригліцериди", tr: "Trigliserid" }, low: "", high: "150", unit: "mg/dl" },
+  { name: { ar: "ALT", de: "ALT", en: "ALT", uk: "АЛТ", tr: "ALT" }, low: "", high: "40", unit: "U/l" },
+  { name: { ar: "AST", de: "AST", en: "AST", uk: "АСТ", tr: "AST" }, low: "", high: "40", unit: "U/l" },
+  { name: { ar: "الكرياتينين", de: "Kreatinin", en: "Creatinine", uk: "Креатинін", tr: "Kreatinin" }, low: "0.5", high: "1.3", unit: "mg/dl" },
+];
+
+function refCopy(code) {
+  return REF_COPY[code] || REF_COPY.ar;
+}
