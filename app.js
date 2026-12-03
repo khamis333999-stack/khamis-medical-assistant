@@ -2406,7 +2406,12 @@ async function openApp() {
     QRCode.toCanvas($("site-qr"), "https://khamis333999-stack.github.io/khamis-medical-assistant/", { width: 148, margin: 1 });
   }
   await refresh();
-  if (!window.__maTimer) window.__maTimer = setInterval(() => render(), 30000);
+  if (!window.__maTimer) {
+    window.__maTimer = setInterval(() => {
+      if (document.hidden) return;
+      render();
+    }, 30000);
+  }
 }
 
 main().catch((error) => {
