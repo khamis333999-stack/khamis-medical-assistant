@@ -10,6 +10,8 @@ let dbPromise;
 let files = [];
 let appointments = [];
 let reminders = [];
+let meds = [];
+let contacts = [];
 let screeningState = [];
 let labs = [];
 let labTasks = [];
@@ -803,16 +805,16 @@ function appointmentItem(appt, withActions) {
   const soon = !appt.done && when - Date.now() < 1000 * 60 * 60 * 48 && when >= Date.now() - 1000 * 60 * 60;
   const late = !appt.done && when < Date.now();
   const status = appt.done
-    ? `<span class="pill ok">تم</span>`
+    ? `<span class="pill ok">${escapeHtml(t("donePill"))}</span>`
     : late
-      ? `<span class="pill warn">فات الموعد</span>`
+      ? `<span class="pill warn">${escapeHtml(t("latePill"))}</span>`
       : soon
-        ? `<span class="pill warn">قريب</span>`
+        ? `<span class="pill warn">${escapeHtml(t("soonPill"))}</span>`
         : "";
   const actions = withActions
     ? `<div class="actions">
-        <button type="button" class="quiet" data-toggle="${appt.id}">${appt.done ? "إرجاع" : "تم"}</button>
-        <button type="button" class="danger" data-delete-appt="${appt.id}">حذف</button>
+        <button type="button" class="quiet" data-toggle="${appt.id}">${appt.done ? escapeHtml(t("undo")) : escapeHtml(t("donePill"))}</button>
+        <button type="button" class="danger" data-delete-appt="${appt.id}">${escapeHtml(t("medDelete"))}</button>
       </div>`
     : "";
   const detail = [appt.doctor, appt.place, appt.note].filter(Boolean).map(escapeHtml).join(" · ");
@@ -821,7 +823,7 @@ function appointmentItem(appt, withActions) {
       <div>
         <h3>${escapeHtml(appt.title)}</h3>
         <p>${escapeHtml(formatWhen(appt.when))}${detail ? " · " + detail : ""}</p>
-        <div class="meta">${status}<span class="pill">تذكير: ${escapeHtml(remindLabel(appt.remind))}</span></div>
+        <div class="meta">${status}<span class="pill">${escapeHtml(t("remindPrefix"))}: ${escapeHtml(remindLabel(appt.remind))}</span></div>
       </div>
       ${actions}
     </div>
@@ -829,15 +831,8 @@ function appointmentItem(appt, withActions) {
 }
 
 function remindLabel(minutes) {
-  const labels = {
-    0: "عند الموعد",
-    30: "قبل 30 دقيقة",
-    60: "قبل ساعة",
-    1440: "قبل يوم",
-    2880: "قبل يومين",
-    10080: "قبل أسبوع",
-  };
-  return labels[Number(minutes)] || `قبل ${minutes} دقيقة`;
+  const labels = { 0: t("lead0"), 30: t("lead30"), 60: t("lead60"), 1440: t("leadDay"), 2880: t("lead2"), 10080: t("leadWeek") };
+  return labels[Number(minutes)] || t("remindPrefix");
 }
 
 function fileSummary(file) {
@@ -884,7 +879,7 @@ function render() {
     .sort((a, b) => new Date(a.when) - new Date(b.when));
   $("appt-list").innerHTML = visibleAppts.length
     ? visibleAppts.map((appt) => appointmentItem(appt, true)).join("")
-    : emptyItem("لا توجد مواعيد.");
+    : emptyItem(t("apptEmpty"));
 
   maybeNotify(due);
   renderReminders();
@@ -895,10 +890,13 @@ function render() {
   renderSpecialties();
   renderScans();
   renderHomeDoctor();
+  renderMeds();
+  renderContacts();
   renderUploadPreview();
   if (typeof renderBilling === "function") renderBilling();
   syncProfileForm();
   fireDueReminders();
+  fireMeds();
 }
 
 function reminderDue(appt) {
@@ -948,6 +946,8 @@ async function refresh() {
   mapsKey = (settings.find((item) => item.id === "maps") || {}).apiKey || "";
   dentist = { name: "", phone: "", address: "", ...(settings.find((item) => item.id === "dentist") || {}) };
   specialistList = (settings.find((item) => item.id === "specialists") || {}).list || [];
+  meds = (settings.find((item) => item.id === "meds") || {}).list || [];
+  contacts = (settings.find((item) => item.id === "contacts") || {}).list || [];
   bonusEntries = (settings.find((item) => item.id === "bonus") || {}).entries || [];
   herbNotes = (settings.find((item) => item.id === "herbs") || {}).note || "";
   aokPhone = (settings.find((item) => item.id === "hotline") || {}).phone || "";
@@ -1125,6 +1125,20 @@ function bind() {
       await openMaps(mapId);
       return;
     }
+    const deleteMedId = event.target.closest("[data-delete-med]")?.dataset.deleteMed;
+    if (deleteMedId) {
+      meds = meds.filter((item) => item.id !== deleteMedId);
+      await put("settings", { id: "meds", list: meds });
+      renderMeds();
+      return;
+    }
+    const deleteSosId = event.target.closest("[data-delete-sos]")?.dataset.deleteSos;
+    if (deleteSosId) {
+      contacts = contacts.filter((item) => item.id !== deleteSosId);
+      await put("settings", { id: "contacts", list: contacts });
+      renderContacts();
+      return;
+    }
     const deleteReminderId = event.target.closest("[data-delete-reminder]")?.dataset.deleteReminder;
     if (deleteReminderId && confirm("حذف هذا التذكير؟")) {
       await remove("reminders", deleteReminderId);
@@ -1223,7 +1237,7 @@ function bind() {
     });
     event.target.reset();
     $("appt-remind").value = "1440";
-    toast("حُفظ الموعد");
+    toast(t("savedLocal"));
     await refresh();
   });
 
@@ -1248,9 +1262,37 @@ function bind() {
     event.target.reset();
     $("reminder-time").value = "09:00";
     $("reminder-date").value = todayValue();
-    toast("حُفظ التذكير على هذا الجهاز");
+    toast(t("savedLocal"));
     await refresh();
   });
+
+  if ($("med-form")) {
+    $("med-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      meds.push({ id: uid(), name: $("med-name").value.trim(), time: $("med-time").value, note: $("med-note").value.trim(), notifiedDay: "" });
+      await put("settings", { id: "meds", list: meds });
+      event.target.reset();
+      $("med-time").value = "08:00";
+      toast(t("savedLocal"));
+      renderMeds();
+    });
+  }
+  if ($("symptom-form")) {
+    $("symptom-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      checkSymptoms($("symptom-text").value);
+    });
+  }
+  if ($("contact-form")) {
+    $("contact-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      contacts.push({ id: uid(), name: $("sos-name").value.trim(), phone: $("sos-phone").value.trim() });
+      await put("settings", { id: "contacts", list: contacts });
+      event.target.reset();
+      toast(t("savedLocal"));
+      renderContacts();
+    });
+  }
 
   $("profile-form").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1692,11 +1734,60 @@ function renderReminders() {
   const items = [...reminders].sort((a, b) => new Date(a.when) - new Date(b.when));
   list.innerHTML = items.length
     ? items.map((item) => {
-        const kind = { appointment: "موعد", medication: "دواء", screening: "فحص", lab: "تحليل" }[item.kind] || "تذكير";
-        return `<li><div class="item"><div><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(formatWhen(item.when))}</p><div class="meta"><span class="pill">${kind}</span></div></div>
-          <div class="actions"><button type="button" class="danger" data-delete-reminder="${item.id}">حذف</button></div></div></li>`;
+        const kind = { appointment: t("kindAppt"), medication: t("kindMed"), screening: t("kindScreen"), lab: t("kindLab") }[item.kind] || t("tabRem");
+        return `<li><div class="item"><div><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(formatWhen(item.when))}</p><div class="meta"><span class="pill">${escapeHtml(kind)}</span></div></div>
+          <div class="actions"><button type="button" class="danger" data-delete-reminder="${item.id}">${escapeHtml(t("medDelete"))}</button></div></div></li>`;
       }).join("")
-    : emptyItem("لا توجد تذكيرات.");
+    : emptyItem(t("remEmpty"));
+}
+
+function renderMeds() {
+  const list = $("med-list");
+  if (!list) return;
+  list.innerHTML = meds.length
+    ? meds.map((item) => `<li><div class="item"><div><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.time || "")}${item.note ? " · " + escapeHtml(item.note) : ""}</p></div>
+        <div class="actions"><button type="button" class="danger" data-delete-med="${item.id}">${escapeHtml(t("medDelete"))}</button></div></div></li>`).join("")
+    : emptyItem(t("medEmpty"));
+}
+
+function renderContacts() {
+  const list = $("sos-list");
+  if (!list) return;
+  list.innerHTML = contacts.length
+    ? contacts.map((item) => `<li><div class="item"><div><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.phone)}</p></div>
+        <div class="actions"><button type="button" class="danger" data-delete-sos="${item.id}">${escapeHtml(t("medDelete"))}</button></div></div></li>`).join("")
+    : emptyItem(t("sosEmpty"));
+}
+
+function fireMeds() {
+  const day = todayValue();
+  const now = new Date();
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  let changed = false;
+  for (const item of meds) {
+    const parts = String(item.time || "").split(":");
+    const at = Number(parts[0]) * 60 + Number(parts[1]);
+    if (!Number.isFinite(at) || minutes < at || item.notifiedDay === day) continue;
+    item.notifiedDay = day;
+    changed = true;
+    notify(`${t("kindMed")}: ${item.name}`, "remind");
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification(t("medTitle"), { body: item.name, lang: document.documentElement.lang || "en" });
+    }
+  }
+  if (changed) put("settings", { id: "meds", list: meds });
+}
+
+function checkSymptoms(text) {
+  const value = String(text || "").trim();
+  const out = $("symptom-out");
+  if (!out) return;
+  if (!value) {
+    out.textContent = t("symNone");
+    return;
+  }
+  const urgent = /chest|breath|bleed|faint|صدر|نفس|نزف|اغماء|إغماء|brust|atem|blut|ohnmacht|gogus|göğüs|nefes|kanama|bayil|груд|дих|кров|непритом|poitrine|souffle|saign|pecho|respir|sangr|desmay|petto|sangue|sven|klatka|oddech|krwaw|borst|adem|bloed|peito|αναπν|αιμορ|bröst|andnod|blöd|bryst|pust|verenv|hrud|krvac|mellkas|piept|sanger|гръд|кръв|prsa|disanj|krvar|dihan|krūtin|kvepav|krauj|elpo|hingam|verej|cliabh|anail|fuil|gjoks|frym|gjak|胸|呼吸|出血|晕|暈|가슴|호흡|출혈|실신|सांस|खून/i;
+  out.textContent = urgent.test(value) ? `${t("symUrgent")} ${t("symAsk")}` : t("symAsk");
 }
 
 function fireDueReminders() {
@@ -1706,9 +1797,9 @@ function fireDueReminders() {
     if (Number.isNaN(when) || when > now || item.notifiedFor === item.when) continue;
     item.notifiedFor = item.when;
     const body = `${item.title} · ${formatWhen(item.when)}`;
-    notify(`تذكير: ${item.title}`, "remind");
+    notify(`${t("remindPrefix")}: ${item.title}`, "remind");
     if ("Notification" in window && Notification.permission === "granted") {
-      new Notification("تذكير طبي", { body, lang: "ar" });
+      new Notification(t("tabRem"), { body, lang: document.documentElement.lang || "en" });
     }
     put("reminders", item);
   }

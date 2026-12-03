@@ -1,10 +1,13 @@
-const CACHE = "khamis-medical-v6";
+const CACHE = "khamis-medical-v7";
 const ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
   "./reports.html",
   "./reports.js",
+  "./advice.html",
+  "./advice.js",
+  "./advice-i18n.js",
   "./styles.css",
   "./i18n.js",
   "./i18n-extra.js",

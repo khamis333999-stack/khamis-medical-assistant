@@ -43,8 +43,10 @@
         <button type="button" class="tab active" data-view="home" data-i18n="tabHome">Home</button>
         <button type="button" class="tab" data-view="files" data-i18n="tabFiles">Files</button>
         <a class="tab" href="reports.html" data-i18n="tabReports">Reports</a>
+        <a class="tab" href="advice.html" data-i18n="tabAdvice">Advice</a>
         <button type="button" class="tab" data-view="appointments" data-i18n="tabAppt">Appointments</button>
         <button type="button" class="tab" data-view="reminders" data-i18n="tabRem">Reminders</button>
+        <button type="button" class="tab" data-view="care" data-i18n="tabCare">Daily care</button>
         <button type="button" class="tab" data-view="screenings" data-i18n="tabScreen">Screenings</button>
         <button type="button" class="tab" data-view="labs" data-i18n="tabLabs">Labs</button>
         <button type="button" class="tab" data-view="assist" data-i18n="ai">AI suggestions</button>
@@ -267,49 +269,49 @@
 
       <section id="view-appointments" class="view" hidden>
         <form id="appt-form" class="card form-grid">
-          <h2>موعد جديد</h2>
+          <h2 data-i18n="apptForm">New appointment</h2>
           <label>
-            عنوان الموعد
-            <input id="appt-title" name="title" type="text" required maxlength="120" placeholder="مثال: مراجعة العيادة" />
+            <span data-i18n="remName">Title</span>
+            <input id="appt-title" name="title" type="text" required maxlength="120" />
           </label>
           <label>
-            الطبيب
+            <span data-i18n="apptDoctor">Doctor</span>
             <input id="appt-doctor" name="doctor" type="text" maxlength="80" />
           </label>
           <label>
-            المكان
+            <span data-i18n="apptPlace">Place</span>
             <input id="appt-place" name="place" type="text" maxlength="120" />
           </label>
           <label>
-            التاريخ والوقت
+            <span data-i18n="apptWhen">Date and time</span>
             <input id="appt-when" name="when" type="datetime-local" required />
           </label>
           <label>
-            ذكّرني قبل
+            <span data-i18n="apptLead">Remind me before</span>
             <select id="appt-remind" name="remind">
-              <option value="0">عند الموعد</option>
-              <option value="30">30 دقيقة</option>
-              <option value="60">ساعة</option>
-              <option value="1440" selected>يوم</option>
-              <option value="2880">يومين</option>
-              <option value="10080">أسبوع</option>
+              <option value="0" data-i18n="lead0">At the time</option>
+              <option value="30" data-i18n="lead30">30 minutes</option>
+              <option value="60" data-i18n="lead60">1 hour</option>
+              <option value="1440" selected data-i18n="leadDay">1 day</option>
+              <option value="2880" data-i18n="lead2">2 days</option>
+              <option value="10080" data-i18n="leadWeek">1 week</option>
             </select>
           </label>
           <label class="wide">
-            ملاحظة
+            <span data-i18n="apptNote">Note</span>
             <input id="appt-note" name="note" type="text" maxlength="200" />
           </label>
           <div class="form-actions wide">
-            <button type="submit">حفظ الموعد</button>
+            <button type="submit" data-i18n="apptSave">Save appointment</button>
           </div>
         </form>
 
         <div class="panel">
           <div class="panel-head">
-            <h2>المواعيد</h2>
+            <h2 data-i18n="apptList">Appointments</h2>
             <label class="check">
               <input id="show-done" type="checkbox" />
-              إظهار المواعيد المنتهية
+              <span data-i18n="apptShowDone">Show finished appointments</span>
             </label>
           </div>
           <ul id="appt-list" class="list"></ul>
@@ -318,36 +320,101 @@
 
       <section id="view-reminders" class="view" hidden>
         <form id="reminder-form" class="card form-grid">
-          <h2>تذكير جديد</h2>
-          <p class="hint wide">لموعد طبي أو وقت دواء. يُحفظ في هذا المتصفح، ويُنبّه عند حلول الوقت إن سمحت بالإشعارات. وإلا يظهر تنبيه داخل الصفحة.</p>
+          <h2 data-i18n="remTitle">New reminder</h2>
+          <p class="hint wide" data-i18n="remHint">For a visit or a medicine time. Saved in this browser. A notice appears on the page, and as a notification if you allowed them.</p>
           <label class="wide">
-            العنوان
-            <input id="reminder-title" type="text" required maxlength="120" placeholder="مثال: دواء الضغط، أو مراجعة التحليل" />
+            <span data-i18n="remName">Title</span>
+            <input id="reminder-title" type="text" required maxlength="120" />
           </label>
           <label>
-            التاريخ
+            <span data-i18n="remDate">Date</span>
             <input id="reminder-date" type="date" required />
           </label>
           <label>
-            الوقت
+            <span data-i18n="remTime">Time</span>
             <input id="reminder-time" type="time" required value="09:00" />
           </label>
           <label>
-            النوع
+            <span data-i18n="remKind">Type</span>
             <select id="reminder-kind">
-              <option value="appointment">موعد</option>
-              <option value="medication">دواء</option>
-              <option value="screening">فحص دوري</option>
-              <option value="lab">تحليل</option>
+              <option value="appointment" data-i18n="kindAppt">Appointment</option>
+              <option value="medication" data-i18n="kindMed">Medicine</option>
+              <option value="screening" data-i18n="kindScreen">Screening</option>
+              <option value="lab" data-i18n="kindLab">Lab test</option>
             </select>
           </label>
           <div class="form-actions wide">
-            <button type="submit">حفظ التذكير</button>
+            <button type="submit" data-i18n="remSave">Save reminder</button>
           </div>
         </form>
         <div class="panel">
-          <div class="panel-head"><h2>التذكيرات المحفوظة</h2></div>
+          <div class="panel-head"><h2 data-i18n="tabRem">Reminders</h2></div>
           <ul id="reminder-list" class="list"></ul>
+        </div>
+      </section>
+
+      <section id="view-care" class="view" hidden>
+        <form id="med-form" class="card form-grid">
+          <h2 data-i18n="medTitle">Medication reminders</h2>
+          <p class="hint wide" data-i18n="medHint">Type the name and the time you chose. This is a reminder only. It is not a prescription and it does not set a dose.</p>
+          <label>
+            <span data-i18n="medName">Medicine name</span>
+            <input id="med-name" type="text" required maxlength="80" />
+          </label>
+          <label>
+            <span data-i18n="medTime">Time</span>
+            <input id="med-time" type="time" required value="08:00" />
+          </label>
+          <label class="wide">
+            <span data-i18n="medNote">Your note</span>
+            <input id="med-note" type="text" maxlength="160" />
+          </label>
+          <div class="form-actions wide">
+            <button type="submit" data-i18n="medSave">Save reminder</button>
+          </div>
+        </form>
+        <div class="panel">
+          <div class="panel-head"><h2 data-i18n="medTitle">Medication reminders</h2></div>
+          <ul id="med-list" class="list"></ul>
+        </div>
+        <form id="symptom-form" class="card form-grid">
+          <h2 data-i18n="symTitle">Symptom checker</h2>
+          <p class="hint wide" data-i18n="symHint">This is not a diagnosis and it does not replace a doctor. It only lists questions you can ask.</p>
+          <label class="wide">
+            <span data-i18n="symText">What do you feel?</span>
+            <textarea id="symptom-text" rows="3" maxlength="400"></textarea>
+          </label>
+          <div class="form-actions wide">
+            <button type="submit" data-i18n="symCheck">Show questions</button>
+          </div>
+          <p id="symptom-out" class="hint wide"></p>
+        </form>
+        <form id="contact-form" class="card form-grid">
+          <h2 data-i18n="sosTitle">Emergency contacts</h2>
+          <p class="hint wide" data-i18n="sosHint">Type a name and a phone number yourself. The app does not provide a number.</p>
+          <label>
+            <span data-i18n="sosName">Name</span>
+            <input id="sos-name" type="text" required maxlength="80" />
+          </label>
+          <label>
+            <span data-i18n="sosPhone">Phone</span>
+            <input id="sos-phone" type="tel" required maxlength="40" />
+          </label>
+          <div class="form-actions wide">
+            <button type="submit" data-i18n="sosSave">Save contact</button>
+          </div>
+        </form>
+        <div class="panel">
+          <div class="panel-head"><h2 data-i18n="sosTitle">Emergency contacts</h2></div>
+          <ul id="sos-list" class="list"></ul>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2 data-i18n="tipTitle">General tips</h2></div>
+          <ul class="list">
+            <li><div class="item"><div><p data-i18n="tip1">Keep appointment dates and medicine times in this app so you can see them later.</p></div></div></li>
+            <li><div class="item"><div><p data-i18n="tip2">Bring your saved reports when you visit a doctor.</p></div></div></li>
+            <li><div class="item"><div><p data-i18n="tip3">If you feel worse, contact a doctor or local emergency services. This page is not an emergency service.</p></div></div></li>
+          </ul>
         </div>
       </section>
 
@@ -687,6 +754,7 @@
     <script src="reference.js"></script>
     <script src="i18n.js"></script>
     <script src="i18n-extra.js"></script>
+    <script src="advice-i18n.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
