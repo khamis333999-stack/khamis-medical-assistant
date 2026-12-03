@@ -1,7 +1,105 @@
 const TEXT_LIMIT = 20000;
 const PDF_LIMIT = 8000000;
 
-async function readMedicalFile(file) {
+const MEDICAL_LANGS = {
+  ar: {
+    label: "العربية",
+    cues: /مريض|تحليل|تشخيص|طبيب|مختبر|وصفة|دواء|مستشفى/g,
+    patient: "المريض|اسم المريض|الاسم",
+    birth: "تاريخ الميلاد|تاريخ الولادة",
+    date: "تاريخ التقرير|تاريخ الفحص|تاريخ الملف|التاريخ",
+    doctor: "الطبيب|الطبيبة|الدكتور|الدكتورة",
+    facility: "المختبر|المستشفى|العيادة|المركز",
+    diagnosis: "التشخيص|النتيجة|الخلاصة",
+    meds: "الأدوية|الدواء|العلاج|الوصفة",
+    medStop: "^(التشخيص|النتيجة|المريض|الطبيب)",
+    sex: "الجنس",
+    male: "ذكر",
+    female: "أنثى",
+    prescription: "وصفة|دواء|علاج",
+    imaging: "أشعة|تصوير|رنين|مقطعي",
+    report: "تقرير|إفادة",
+    lab: "تحليل|مختبر|دم",
+  },
+  de: {
+    label: "الألمانية",
+    cues: /[äöüÄÖÜß]|befund|patient|labor|arzt|verordnung|geburt|blut/gi,
+    patient: "Patient(?:enname)?",
+    birth: "Geburtsdatum|Geb\\.",
+    date: "Untersuchungsdatum|Befunddatum|Entlassungsdatum|Datum",
+    doctor: "Arzt|Ärztin|Aerztin|Behandler",
+    facility: "Labor|Praxis|Klinik|Krankenhaus|Institut",
+    diagnosis: "Diagnose|Beurteilung|Befund",
+    meds: "Medikation|Verordnung|Rezept",
+    medStop: "^(diagnose|befund|beurteilung|patient|arzt)\\b",
+    sex: "Geschlecht",
+    male: "männlich|\\bm\\b|male",
+    female: "weiblich|\\bw\\b|female",
+    prescription: "rezept|verordnung|medikation",
+    imaging: "röntgen|roentgen|sonographie|ultraschall|computertom|magnetresonanz|\\bMRT\\b|\\bCT\\b",
+    report: "arztbrief|entlassungsbrief|anamnes",
+    lab: "labor|blutbild|hämatolog|hamatolog|befund",
+  },
+  uk: {
+    label: "الأوكرانية",
+    cues: /Пацієнт|пацієнт|Лікар|лікар|Аналіз|аналіз|Діагноз|діагноз|Лаборатор|лаборатор|Висновок|висновок/g,
+    patient: "Пацієнт|пацієнт|ПІБ|Ім.?я|ім.?я",
+    birth: "Дата народження|дата народження",
+    date: "Дата обстеження|дата обстеження|Дата документа|дата документа|Дата|дата",
+    doctor: "Лікар|лікар",
+    facility: "Лабораторія|лабораторія|Клініка|клініка|Лікарня|лікарня|Поліклініка|поліклініка",
+    diagnosis: "Діагноз|діагноз|Висновок|висновок",
+    meds: "Призначення|призначення|Медикаменти|медикаменти|Ліки|ліки",
+    medStop: "^(діагноз|висновок|пацієнт|лікар)\\b",
+    sex: "Стать|стать",
+    male: "чоловіча|чол\\.|\\bч\\b",
+    female: "жіноча|жін\\.|\\bж\\b",
+    prescription: "рецепт|Рецепт|призначення|Призначення|ліки|Ліки",
+    imaging: "УЗД|узд|ультразвук|Ультразвук|МРТ|КТ|рентген|Рентген",
+    report: "виписка|Виписка|висновок|Висновок|епікриз|Епікриз",
+    lab: "аналіз|Аналіз|кров|Кров|лаборатор|Лаборатор|гемоглобін|Гемоглобін",
+  },
+  tr: {
+    label: "التركية",
+    cues: /hasta|doktor|tahlil|tanı|tani|laboratuvar|reçete|recete|kan/gi,
+    patient: "Hasta(?:\\s*ad[ıi])?|Ad[ıi]\\s*Soyad[ıi]",
+    birth: "Doğum tarihi|Dogum tarihi",
+    date: "Tetkik tarihi|Belge tarihi|Rapor tarihi|Tarih",
+    doctor: "Doktor|Hekim",
+    facility: "Laboratuvar|Klinik|Hastane|Poliklinik",
+    diagnosis: "Tanı|Tani|Sonuç|Sonuc|Bulgu",
+    meds: "İlaçlar|Ilaclar|İlaç|Ilac|Reçete|Recete|Tedavi",
+    medStop: "^(tanı|tani|sonuç|sonuc|hasta|doktor)\\b",
+    sex: "Cinsiyet",
+    male: "erkek|\\bE\\b",
+    female: "kadın|kadin|\\bK\\b",
+    prescription: "reçete|recete|ilaç|ilac|tedavi",
+    imaging: "ultrason|röntgen|rontgen|\\bMR\\b|\\bBT\\b|tomografi",
+    report: "epikriz|rapor|taburcu",
+    lab: "tahlil|laboratuvar|kan|hemoglob",
+  },
+  en: {
+    label: "الإنجليزية",
+    cues: /patient|doctor|diagnosis|clinic|laboratory|medication|birth/gi,
+    patient: "Patient(?: name)?|Full name",
+    birth: "Date of birth|DOB|Birth date",
+    date: "Report date|Document date|Examination date|Date",
+    doctor: "Doctor|Physician|Clinician",
+    facility: "Clinic|Hospital|Laboratory|Lab",
+    diagnosis: "Diagnosis|Assessment|Impression",
+    meds: "Medications|Medication|Prescription|Drugs",
+    medStop: "^(diagnosis|assessment|patient|doctor)\\b",
+    sex: "Sex|Gender",
+    male: "male|\\bm\\b",
+    female: "female|\\bf\\b",
+    prescription: "prescription|medication",
+    imaging: "x-ray|ultrasound|mri|\\bct\\b|imaging",
+    report: "discharge|report|summary",
+    lab: "laboratory|lab result|blood test|hemoglobin",
+  },
+};
+
+async function readMedicalFile(file, language) {
   const name = file.name || "";
   const mime = file.type || "";
   let text = "";
@@ -16,8 +114,13 @@ async function readMedicalFile(file) {
     text = "";
   }
   text = cleanText(text).slice(0, TEXT_LIMIT);
-  const parsed = parseGermanMedical(text);
-  return { text, german: parsed.german, parsed };
+  const parsed = parseMedical(text, language || "ar");
+  return {
+    text,
+    language: parsed.language,
+    german: parsed.language === "de" && parsed.matched,
+    parsed,
+  };
 }
 
 function cleanText(value) {
@@ -29,7 +132,25 @@ function cleanText(value) {
 }
 
 function parseGermanMedical(text) {
+  return parseMedical(text, "de");
+}
+
+function ageYearsFromIso(iso) {
+  if (!iso) return null;
+  const birth = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(birth.getTime())) return null;
+  const now = new Date();
+  let months = (now.getFullYear() - birth.getFullYear()) * 12 + now.getMonth() - birth.getMonth();
+  if (now.getDate() < birth.getDate()) months -= 1;
+  return months < 0 ? null : months / 12;
+}
+
+function parseMedical(text, language) {
+  const code = MEDICAL_LANGS[language] ? language : "ar";
+  const lang = MEDICAL_LANGS[code];
   const empty = {
+    language: code,
+    matched: false,
     german: false,
     kind: "",
     patient: "",
@@ -39,28 +160,44 @@ function parseGermanMedical(text) {
     facility: "",
     diagnosis: "",
     medications: "",
+    sex: "",
+    age: "",
   };
   if (!text) return empty;
-  const cues = text.match(/[äöüÄÖÜß]|befund|patient|labor|arzt|verordnung|geburt|blut/gi);
-  const german = (cues || []).length >= 2;
-  const patient = field(text, "Patient(?:enname)?");
-  const birthRaw = field(text, "Geburtsdatum|Geb\\.");
-  const docRaw = field(text, "Untersuchungsdatum|Befunddatum|Entlassungsdatum|Datum");
-  const doctor = field(text, "Arzt|Ärztin|Aerztin|Behandler");
-  const facility = field(text, "Labor|Praxis|Klinik|Krankenhaus|Institut");
-  const diagnosis = field(text, "Diagnose|Beurteilung|Befund");
-  const medications = medicationsFrom(text);
+  const cues = text.match(lang.cues);
+  const matched = (cues || []).length >= 2;
+  const birthDate = normalizeGermanDate(field(text, lang.birth));
+  const sex = detectSex(text, lang);
   return {
-    german,
-    kind: documentKind(text),
-    patient,
-    birthDate: normalizeGermanDate(birthRaw),
-    docDate: normalizeGermanDate(docRaw),
-    doctor,
-    facility,
-    diagnosis,
-    medications,
+    language: code,
+    matched,
+    german: empty.language === "de" && matched,
+    kind: documentKind(text, lang),
+    patient: field(text, lang.patient),
+    birthDate,
+    docDate: normalizeGermanDate(field(text, lang.date)),
+    doctor: field(text, lang.doctor),
+    facility: field(text, lang.facility),
+    diagnosis: field(text, lang.diagnosis),
+    medications: medicationsFrom(text, lang),
+    sex,
+    age: ageFromIso(birthDate),
   };
+}
+
+function detectSex(text, lang) {
+  const raw = field(text, lang.sex);
+  if (!raw) return "";
+  if (new RegExp(lang.female, "i").test(raw)) return "f";
+  if (new RegExp(lang.male, "i").test(raw)) return "m";
+  return "";
+}
+
+function ageFromIso(iso) {
+  const years = ageYearsFromIso(iso);
+  if (years == null) return "";
+  if (years < 2) return `${Math.max(0, Math.round(years * 12))} شهراً`;
+  return String(Math.floor(years));
 }
 
 function field(text, labels) {
@@ -70,28 +207,23 @@ function field(text, labels) {
   return match ? match[1].trim() : "";
 }
 
-function documentKind(text) {
-  if (/rezept|verordnung|medikation/i.test(text)) return "وصفة";
-  if (/röntgen|roentgen|sonographie|ultraschall|computertom|magnetresonanz|\bMRT\b|\bCT\b/i.test(text)) {
-    return "أشعة";
-  }
-  if (/arztbrief|entlassungsbrief|anamnes/i.test(text)) return "تقرير";
-  if (/labor|blutbild|hämatolog|hamatolog|befund/i.test(text)) return "تحليل";
+function documentKind(text, lang) {
+  if (new RegExp(lang.prescription, "i").test(text)) return "وصفة";
+  if (new RegExp(lang.imaging, "i").test(text)) return "أشعة";
+  if (new RegExp(lang.report, "i").test(text)) return "تقرير";
+  if (new RegExp(lang.lab, "i").test(text)) return "تحليل";
   return "";
 }
 
-function medicationsFrom(text) {
+function medicationsFrom(text, lang) {
   const match = text.match(
-    /(?:^|\n)\s*(?:Medikation|Verordnung|Rezept)\s*[:\-]?\s*([\s\S]{0,500})/i
+    new RegExp("(?:^|\\n)\\s*(?:" + lang.meds + ")\\s*[:\\-]?\\s*([\\s\\S]{0,500})", "i")
   );
   if (!match) return "";
-  const block = match[1]
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
+  const stop = new RegExp(lang.medStop, "i");
   const lines = [];
-  for (const line of block) {
-    if (/^(diagnose|befund|beurteilung|patient|arzt)\b/i.test(line)) break;
+  for (const line of match[1].split("\n").map((item) => item.trim()).filter(Boolean)) {
+    if (stop.test(line)) break;
     lines.push(line);
     if (lines.length === 6) break;
   }
@@ -99,7 +231,7 @@ function medicationsFrom(text) {
 }
 
 function normalizeGermanDate(value) {
-  const match = String(value || "").match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})/);
+  const match = String(value || "").match(/(\d{1,2})[./](\d{1,2})[./](\d{2,4})/);
   if (!match) {
     const iso = String(value || "").match(/(\d{4})-(\d{2})-(\d{2})/);
     return iso ? `${iso[1]}-${iso[2]}-${iso[3]}` : "";

@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https:; base-uri 'self'; form-action 'self'" />
     <title>المساعد الطبي</title>
     <meta
       name="description"
@@ -18,17 +20,39 @@
         <div>
           <h1>المساعد الطبي</h1>
           <p>ملفاتك ومواعيدك تبقى على هذا الجهاز</p>
+          <button type="button" id="logout" class="ghost">خروج</button>
         </div>
       </div>
       <nav class="tabs" aria-label="أقسام التطبيق">
         <button type="button" class="tab active" data-view="home">الرئيسية</button>
         <button type="button" class="tab" data-view="files">الملفات</button>
         <button type="button" class="tab" data-view="appointments">المواعيد</button>
+        <button type="button" class="tab" data-view="reminders">التذكيرات</button>
+        <button type="button" class="tab" data-view="screenings">الفحوصات الدورية</button>
+        <button type="button" class="tab" data-view="labs">التحاليل</button>
+        <button type="button" class="tab" data-view="assist">مساعدة آلية</button>
+        <button type="button" class="tab" data-view="archive">الأرشيف</button>
+        <button type="button" class="tab" data-view="aok">التأمين</button>
+        <button type="button" class="tab" data-view="herbs">نباتات</button>
+        <button type="button" class="tab" data-view="specialties">الاختصاصات</button>
       </nav>
     </header>
 
     <main>
       <section id="view-home" class="view">
+        <div class="panel">
+          <div class="panel-head"><h2>طبيب الأسرة</h2></div>
+          <form id="hausarzt-form" class="form-grid">
+            <label>الاسم<input id="hausarzt-name" type="text" maxlength="80" placeholder="Hausarzt" /></label>
+            <label>مكان العيادة<input id="hausarzt-place" type="text" maxlength="120" /></label>
+            <div class="form-actions wide"><button type="submit">حفظ طبيب الأسرة</button></div>
+          </form>
+          <p id="home-doctor" class="hint">لم يُحفظ طبيب أسرة بعد.</p>
+        </div>
+        <div class="qr-card">
+          <canvas id="site-qr" width="148" height="148" aria-label="رمز الموقع"></canvas>
+          <p>امسح الرمز لفتح الموقع على الهاتف.</p>
+        </div>
         <div class="stats">
           <article class="stat">
             <span id="stat-files">0</span>
@@ -73,6 +97,16 @@
       <section id="view-files" class="view" hidden>
         <form id="file-form" class="card form-grid">
           <h2>حفظ ملف</h2>
+          <label>
+            لغة المستند
+            <select id="file-lang" name="language">
+              <option value="ar" selected>العربية</option>
+              <option value="de">الألمانية</option>
+              <option value="uk">الأوكرانية</option>
+              <option value="tr">التركية</option>
+              <option value="en">الإنجليزية</option>
+            </select>
+          </label>
           <label class="wide">
             الملف
             <input
@@ -84,7 +118,7 @@
             />
           </label>
           <p class="hint wide">
-            ملفات PDF والنصوص الألمانية تُقرأ على هذا الجهاز. يُستخرج منها الاسم والتاريخ والطبيب والتشخيص إن وُجدت في النص، ثم تُحفظ مع الملف.
+            اختر لغة المستند قبل الرفع. تُقرأ ملفات PDF والنص بالألمانية أو الأوكرانية أو التركية على هذا الجهاز، وتُستخرج الحقول إن وُجدت في النص.
           </p>
           <div id="file-readout" class="readout wide" hidden></div>
           <label>
@@ -169,12 +203,237 @@
           <ul id="appt-list" class="list"></ul>
         </div>
       </section>
+
+      <section id="view-reminders" class="view" hidden>
+        <form id="reminder-form" class="card form-grid">
+          <h2>تذكير جديد</h2>
+          <p class="hint wide">لموعد طبي أو وقت دواء. يُحفظ في هذا المتصفح، ويُنبّه عند حلول الوقت إن سمحت بالإشعارات. وإلا يظهر تنبيه داخل الصفحة.</p>
+          <label class="wide">
+            العنوان
+            <input id="reminder-title" type="text" required maxlength="120" placeholder="مثال: دواء الضغط، أو مراجعة التحليل" />
+          </label>
+          <label>
+            التاريخ
+            <input id="reminder-date" type="date" required />
+          </label>
+          <label>
+            الوقت
+            <input id="reminder-time" type="time" required value="09:00" />
+          </label>
+          <label>
+            النوع
+            <select id="reminder-kind">
+              <option value="appointment">موعد</option>
+              <option value="medication">دواء</option>
+              <option value="screening">فحص دوري</option>
+              <option value="lab">تحليل</option>
+            </select>
+          </label>
+          <div class="form-actions wide">
+            <button type="submit">حفظ التذكير</button>
+          </div>
+        </form>
+        <div class="panel">
+          <div class="panel-head"><h2>التذكيرات المحفوظة</h2></div>
+          <ul id="reminder-list" class="list"></ul>
+        </div>
+      </section>
+
+      <section id="view-screenings" class="view" hidden>
+        <form id="profile-form" class="card form-grid">
+          <h2>العمر والجنس</h2>
+          <p class="hint wide">تُستخدم لعرض الفحوصات الشائعة في ألمانيا فقط. ليست قراراً طبياً. يمكن تعبئتها يدوياً أو من تاريخ الميلاد والجنس إن وُجدا في ملف مرفوع.</p>
+          <label>
+            تاريخ الميلاد
+            <input id="profile-birth" type="date" />
+          </label>
+          <label>
+            الجنس
+            <select id="profile-sex">
+              <option value="any">غير محدد</option>
+              <option value="f">أنثى</option>
+              <option value="m">ذكر</option>
+            </select>
+          </label>
+          <div class="form-actions wide">
+            <button type="submit">حفظ البيانات</button>
+          </div>
+        </form>
+        <div class="panel">
+          <div class="panel-head"><h2>فحوصات دورية شائعة في ألمانيا</h2></div>
+          <ul id="screening-list" class="list"></ul>
+        </div>
+      </section>
+
+      <section id="view-labs" class="view" hidden>
+        <form id="lab-form" class="card form-grid">
+          <h2>إضافة نتيجة تحليل</h2>
+          <p class="hint wide">تُقارَن القيم لنفس التحليل عبر التواريخ. الأسماء تُقبل بالعربية والألمانية والأوكرانية والتركية عند لصق نص تقرير.</p>
+          <label>
+            التاريخ
+            <input id="lab-date" type="date" required />
+          </label>
+          <label>
+            التحليل
+            <select id="lab-test"></select>
+          </label>
+          <label>
+            القيمة
+            <input id="lab-value" type="number" step="0.01" required />
+          </label>
+          <label class="wide">
+            أو الصق نص تقرير
+            <textarea id="lab-paste" rows="3" placeholder="Glukose: 95&#10;Cholesterin: 190"></textarea>
+          </label>
+          <div class="form-actions wide">
+            <button type="submit">حفظ النتيجة</button>
+            <button type="button" id="lab-paste-add" class="ghost">استخراج من النص</button>
+          </div>
+        </form>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>مقارنة عبر الوقت</h2>
+            <button type="button" id="lab-summary" class="ghost">ملخص مبسّط</button>
+          </div>
+          <div id="lab-table" class="table-wrap"></div>
+          <p id="lab-summary-text" class="hint" hidden></p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>تحاليل مقترحة حسب العمر</h2></div>
+          <p class="hint">ما يُذكر كمشمول عادة في فحص التأمين الصحي (AOK/GKV) منفصل عما يُطلب غالباً على الحساب الخاص. التغطية الفعلية يقررها الطبيب والصندوق.</p>
+          <ul id="lab-plan" class="list"></ul>
+        </div>
+      </section>
+
+      <section id="view-assist" class="view" hidden>
+        <div class="card form-grid">
+          <h2>مساعدة آلية</h2>
+          <p class="hint wide">تلخيص وتنظيم للنص الذي استخرجته أنت. لا تشخيص ولا قرار علاجي. تعمل محلياً على هذا الجهاز. يمكن اختيارياً إدخال رابط ومفتاح خاصين بك، ولا يُستخدمان إلا عندما تضغط الزر.</p>
+          <label class="wide">
+            رابط الواجهة (اختياري)
+            <input id="ai-url" type="url" placeholder="https://api.example.com/v1/chat/completions" />
+          </label>
+          <label>
+            المفتاح (اختياري)
+            <input id="ai-key" type="password" autocomplete="off" />
+          </label>
+          <label>
+            اسم النموذج
+            <input id="ai-model" type="text" value="gpt-4o-mini" />
+          </label>
+          <div class="form-actions wide">
+            <button type="button" id="ai-save" class="ghost">حفظ الإعداد على هذا الجهاز</button>
+            <button type="button" id="ai-summary">لخّص آخر ملف</button>
+            <button type="button" id="ai-screen">فحوصات مناسبة للعمر</button>
+            <button type="button" id="ai-meds">الأدوية المذكورة</button>
+            <button type="button" id="ai-guide" class="ghost">إرشاد حسب التشخيص</button>
+            <button type="button" id="ai-specialty" class="ghost">اقتراح اختصاص</button>
+            <button type="button" id="ai-diseases" class="ghost">مقارنة التشخيصات</button>
+            <button type="button" id="ai-drug-compare" class="ghost">مقارنة الأدوية</button>
+          </div>
+          <pre id="ai-output" class="ai-output wide sensitive">لم يُطلب شيء بعد.</pre>
+        </div>
+      </section>
+
+      <section id="view-archive" class="view" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>أرشيف التقارير</h2>
+            <input id="archive-search" type="search" placeholder="بحث في النص والحقول" />
+          </div>
+          <div class="form-grid">
+            <label>التقرير الأول<select id="compare-a"></select></label>
+            <label>التقرير الثاني<select id="compare-b"></select></label>
+            <div class="form-actions wide">
+              <button type="button" id="compare-run">ما الذي تغيّر</button>
+              <label>ترجمة إلى
+                <select id="translate-lang">
+                  <option value="ar">العربية</option>
+                  <option value="de">الألمانية</option>
+                  <option value="en">الإنجليزية</option>
+                  <option value="uk">الأوكرانية</option>
+                  <option value="tr">التركية</option>
+                </select>
+              </label>
+              <button type="button" id="translate-run" class="ghost">ترجم النص المستخرج</button>
+            </div>
+          </div>
+          <pre id="compare-output" class="ai-output sensitive"></pre>
+          <ul id="archive-list" class="list"></ul>
+        </div>
+      </section>
+
+      <section id="view-aok" class="view" hidden>
+        <div class="card">
+          <h2>مدفوع وغير مدفوع</h2>
+          <p class="hint">هذا تنظيم لمعلومات شائعة عن التأمين الصحي الألماني، وليس قرار تغطية. الصندوق والطبيب هما المرجع. المشاركة الشخصية هنا لا تُرسل إلى AOK.</p>
+          <div id="aok-covered"></div>
+        </div>
+        <form id="bonus-form" class="card form-grid">
+          <h2>سجل نشاط لبرنامج المكافأة</h2>
+          <label>النشاط<input id="bonus-title" type="text" required maxlength="80" /></label>
+          <label>نقاط تضعها أنت<input id="bonus-points" type="number" min="1" max="100" value="10" /></label>
+          <div class="form-actions wide"><button type="submit">حفظ النشاط</button></div>
+          <p id="bonus-total" class="hint"></p>
+        </form>
+        <div class="card">
+          <h2>معلومات عملية</h2>
+          <p>تطبيق الصندوق يختلف حسب ولايتك ويُفتح من موقع AOK الرسمي، وهذا الموقع لا يتصل به.</p>
+          <p>رقم الخدمة يختلف حسب الولاية. احفظ رقم ولايتك هنا ولا تعتمد على رقم عام.</p>
+          <form id="hotline-form" class="form-grid">
+            <label>رقم ولايتك<input id="aok-phone" type="tel" maxlength="40" /></label>
+            <div class="form-actions"><button type="submit">حفظ الرقم</button></div>
+          </form>
+          <p>مشاركة الوصفة في التأمين النظامي غالباً بين 5 و10 يورو، وأقل من 18 سنة غالباً دون مشاركة. التفاصيل عند الصيدلية.</p>
+          <p>للبحث عن طبيب استخدم موقع AOK ثم Arztsuche: <a href="https://www.aok.de" target="_blank" rel="noopener noreferrer">aok.de</a></p>
+        </div>
+      </section>
+
+      <section id="view-herbs" class="view" hidden>
+        <div class="card">
+          <h2>ملاحظات نباتية</h2>
+          <p class="hint">معلومات عامة فقط. ليست بديلاً عن الدواء ولا عن الطبيب. لا توقف علاجاً ولا تبدله بنبات إلا إذا قرر طبيبك ذلك.</p>
+          <div id="herb-list"></div>
+          <form id="herb-form" class="form-grid">
+            <label class="wide">ملاحظة تحفظها لنفسك<textarea id="herb-note" rows="2" maxlength="240"></textarea></label>
+            <div class="form-actions"><button type="submit">حفظ الملاحظة</button></div>
+          </form>
+        </div>
+      </section>
+
+      <section id="view-specialties" class="view" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>الاختصاصات</h2>
+            <select id="specialty-lang">
+              <option value="ar">العربية</option>
+              <option value="de">الألمانية</option>
+              <option value="en">الإنجليزية</option>
+              <option value="uk">الأوكرانية</option>
+              <option value="tr">التركية</option>
+            </select>
+          </div>
+          <label>مدينة إن رُفض الموقع<input id="map-city" type="text" placeholder="Berlin" /></label>
+          <ul id="specialty-list" class="list"></ul>
+        </div>
+      </section>
     </main>
+
+    <div id="lock" class="lock">
+      <form id="lock-form" class="card form-grid">
+        <h2 id="lock-title">دخول محلي</h2>
+        <p class="hint wide">يُحفظ على هذا المتصفح فقط. بعد الخمول لعشر دقائق تُقفل الصفحة.</p>
+        <label>اسم المستخدم<input id="lock-user" type="text" required maxlength="40" autocomplete="username" /></label>
+        <label>كلمة السر<input id="lock-pass" type="password" required minlength="4" autocomplete="current-password" /></label>
+        <div class="form-actions wide"><button type="submit" id="lock-submit">دخول</button></div>
+      </form>
+    </div>
 
     <footer>
       <p>
-        هذا منظم شخصي للملفات والمواعيد. لا يقدّم تشخيصاً ولا بديلاً عن الطبيب.
-        البيانات تُحفظ داخل متصفحك فقط، ولا تُرسل إلى أي خادم.
+        هذا منظم شخصي للملفات والمواعيد والتذكيرات. لا يقدّم تشخيصاً ولا بديلاً عن الطبيب.
+        فترات الفحوصات الدورية معلومات عامة شائعة في ألمانيا، والتغطية التأمينية الفعلية تختلف.
+        البيانات تُحفظ داخل متصفحك. لا يُرسل شيء إلى شبكة إلا إذا أدخلت رابط مساعدة آلية وضغطت زرها.
       </p>
     </footer>
 
@@ -188,6 +447,9 @@
 
     <div id="toast" role="status" aria-live="polite"></div>
     <script src="german.js"></script>
+    <script src="screenings.js"></script>
+    <script src="extras.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
