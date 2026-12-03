@@ -1207,7 +1207,7 @@ async function main() {
     document.body.classList.remove("locked");
     armIdle();
     if (window.QRCode) {
-      QRCode.toCanvas($("site-qr"), "https://khamis333999-stack.github.io/medical-assistant/", { width: 148, margin: 1 });
+      QRCode.toCanvas($("site-qr"), "https://khamis333999-stack.github.io/khamis-medical-assistant/", { width: 148, margin: 1 });
     }
     await refresh();
     if (!window.__maTimer) window.__maTimer = setInterval(() => render(), 30000);
