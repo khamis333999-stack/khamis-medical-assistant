@@ -70,11 +70,19 @@
         <div class="panel">
           <div class="panel-head"><h2>طبيب الأسرة</h2></div>
           <form id="hausarzt-form" class="form-grid">
-            <label>الاسم<input id="hausarzt-name" type="text" maxlength="80" placeholder="Hausarzt" /></label>
-            <label>مكان العيادة<input id="hausarzt-place" type="text" maxlength="120" /></label>
-            <div class="form-actions wide"><button type="submit">حفظ طبيب الأسرة</button></div>
+            <label><span id="doctor-name-label">الاسم</span><input id="hausarzt-name" type="text" maxlength="80" placeholder="Hausarzt" /></label>
+            <label><span id="doctor-place-label">مكان العيادة</span><input id="hausarzt-place" type="text" maxlength="120" /></label>
+            <div class="form-actions wide">
+              <button type="submit" id="doctor-save">حفظ طبيب الأسرة</button>
+              <button type="button" id="find-specialists">ابحث عن اختصاصيين قريبين</button>
+            </div>
           </form>
           <p id="home-doctor" class="hint">لم يُحفظ طبيب أسرة بعد.</p>
+          <label class="wide"><span id="maps-key-label">مفتاح خرائط Google (تدخله أنت)</span><input id="maps-key" type="password" autocomplete="off" /></label>
+          <p id="maps-hint" class="hint">لا يُطلب المفتاح هنا في المحادثة. الصقه من لوحة Google ثم ابحث. النتائج من Google فقط، وليست تحويلاً طبياً.</p>
+          <h3 id="suggest-title">اقتراح اختصاص حسب الحالات</h3>
+          <ul id="specialist-suggestions" class="list"></ul>
+          <ul id="specialist-results" class="list"></ul>
         </div>
         <div class="qr-card">
           <canvas id="site-qr" width="148" height="148" aria-label="رمز الموقع"></canvas>

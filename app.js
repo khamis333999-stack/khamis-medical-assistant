@@ -22,6 +22,7 @@ let idleTimer = 0;
 let herbNotes = "";
 let bonusEntries = [];
 let hausarzt = { name: "", place: "" };
+let mapsKey = "";
 let aokPhone = "";
 let scans = [];
 let patientQuery = "";
@@ -611,6 +612,31 @@ const LOCK_TEXT = {
   en: { user: "Username", pass: "Password", enter: "Log in", create: "Create password", titleEnter: "Log in", titleCreate: "Create account", lang: "Language", switchCreate: "Create account", switchEnter: "I have an account", setupTitle: "Your medical details", setupHint: "Enter these after the password. They stay on this device and drive screenings and the medical file.", name: "Full name", age: "Age", sex: "Sex", female: "Female", male: "Male", weight: "Weight (kg)", height: "Height (cm)", conditions: "Conditions", setupSubmit: "Create medical file", mismatch: "Username or password does not match", taken: "That username already exists" },
 };
 
+const MAP_TEXT = {
+  ar: { title: "طبيب الأسرة", name: "الاسم", place: "مكان العيادة", save: "حفظ طبيب الأسرة", find: "ابحث عن اختصاصيين قريبين", key: "مفتاح خرائط Google (تدخله أنت)", hint: "لا يُطلب المفتاح في المحادثة. الصقه من لوحة Google. النتائج من Google فقط، وليست تحويلاً طبياً.", suggest: "اقتراح اختصاص حسب الحالات", none: "لا حالات محفوظة بعد من الخطوة الثانية.", nokey: "الصق مفتاح Google أولاً.", saved: "حُفظ طبيب الأسرة", distance: "كم تقريباً", nophone: "لا هاتف في نتيجة Google", ask: "هذا اقتراح للمناقشة مع طبيبك، وليس تحويلاً." },
+  de: { title: "Hausarzt", name: "Name", place: "Praxisort", save: "Hausarzt speichern", find: "Fachärzte in der Nähe", key: "Google-Maps-Schlüssel (von Ihnen)", hint: "Der Schlüssel wird hier nicht abgefragt. Ergebnisse kommen nur von Google und sind keine Überweisung.", suggest: "Fachvorschlag nach den Angaben", none: "Noch keine Erkrankungen aus Schritt zwei.", nokey: "Zuerst den Google-Schlüssel einfügen.", saved: "Hausarzt gespeichert", distance: "km ungefähr", nophone: "Keine Telefonnummer von Google", ask: "Nur ein Gesprächsvorschlag für Ihre Ärztin oder Ihren Arzt." },
+  en: { title: "Family doctor", name: "Name", place: "Clinic place", save: "Save family doctor", find: "Find nearby specialists", key: "Google Maps key (you enter it)", hint: "The key is not requested in chat. Results come only from Google and are not a referral.", suggest: "Specialty suggestion from conditions", none: "No conditions saved from step two yet.", nokey: "Paste a Google key first.", saved: "Family doctor saved", distance: "km approx.", nophone: "No phone number from Google", ask: "This is something to discuss with your doctor, not a referral." },
+  uk: { title: "Сімейний лікар", name: "Ім'я", place: "Місце практики", save: "Зберегти лікаря", find: "Знайти фахівців поруч", key: "Ключ Google Maps (вводите ви)", hint: "Ключ у розмові не питаємо. Результати лише від Google і це не направлення.", suggest: "Пропозиція фахівця за станами", none: "Ще немає станів із другого кроку.", nokey: "Спочатку вставте ключ Google.", saved: "Лікаря збережено", distance: "км приблизно", nophone: "Google не дав телефон", ask: "Це тема для лікаря, а не направлення." },
+  tr: { title: "Aile hekimi", name: "Ad", place: "Muayene yeri", save: "Aile hekimini kaydet", find: "Yakındaki uzmanları bul", key: "Google Haritalar anahtarı (siz girersiniz)", hint: "Anahtar sohbette istenmez. Sonuçlar yalnızca Google'dan gelir ve sevk değildir.", suggest: "Duruma göre uzman önerisi", none: "İkinci adımdan kayıtlı durum yok.", nokey: "Önce Google anahtarını yapıştırın.", saved: "Aile hekimi kaydedildi", distance: "km yaklaşık", nophone: "Google telefon vermedi", ask: "Bu bir sevk değil, doktorunuzla konuşulacak bir öneridir." },
+};
+
+function mapText() {
+  return MAP_TEXT[localStorage.getItem("khamis-ui-lang") || "ar"] || MAP_TEXT.ar;
+}
+
+function paintMaps(code) {
+  const text = MAP_TEXT[code] || MAP_TEXT.ar;
+  const title = document.querySelector("#hausarzt-form")?.closest(".panel")?.querySelector("h2");
+  if (title) title.textContent = text.title;
+  if ($("doctor-name-label")) $("doctor-name-label").textContent = text.name;
+  if ($("doctor-place-label")) $("doctor-place-label").textContent = text.place;
+  if ($("doctor-save")) $("doctor-save").textContent = text.save;
+  if ($("find-specialists")) $("find-specialists").textContent = text.find;
+  if ($("maps-key-label")) $("maps-key-label").textContent = text.key;
+  if ($("maps-hint")) $("maps-hint").textContent = text.hint;
+  if ($("suggest-title")) $("suggest-title").textContent = text.suggest;
+}
+
 function paintLock(code) {
   const text = LOCK_TEXT[code] || LOCK_TEXT.ar;
   const user = $("lock-user-label");
@@ -650,6 +676,7 @@ function applyLanguage(code) {
     button.classList.toggle("active", button.dataset.lang === code);
   });
   paintLock(code);
+  paintMaps(code);
   if ($("file-lang")) $("file-lang").value = code;
   if ($("specialty-lang")) {
     $("specialty-lang").value = code;
@@ -845,6 +872,7 @@ async function refresh() {
   scans = nextScans;
   profile = { birthDate: "", sex: "any", ...(settings.find((item) => item.id === "profile") || {}) };
   hausarzt = { name: "", place: "", ...(settings.find((item) => item.id === "hausarzt") || {}) };
+  mapsKey = (settings.find((item) => item.id === "maps") || {}).apiKey || "";
   bonusEntries = (settings.find((item) => item.id === "bonus") || {}).entries || [];
   herbNotes = (settings.find((item) => item.id === "herbs") || {}).note || "";
   aokPhone = (settings.find((item) => item.id === "hotline") || {}).phone || "";
@@ -1317,9 +1345,16 @@ function bind() {
     event.preventDefault();
     hausarzt = { id: "hausarzt", name: $("hausarzt-name").value.trim(), place: $("hausarzt-place").value.trim() };
     await put("settings", hausarzt);
-    toast("حُفظ طبيب الأسرة");
+    const typedKey = $("maps-key")?.value.trim();
+    if (typedKey) {
+      mapsKey = typedKey;
+      await put("settings", { id: "maps", apiKey: typedKey });
+    }
+    toast(mapText().saved);
     renderHomeDoctor();
+    if (hausarzt.name) await findSpecialists();
   });
+  $("find-specialists").addEventListener("click", () => findSpecialists());
   $("bonus-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     bonusEntries.push({ title: $("bonus-title").value.trim(), points: Number($("bonus-points").value), date: todayValue() });
@@ -1785,6 +1820,8 @@ function renderHomeDoctor() {
   node.textContent = hausarzt.name ? `طبيب الأسرة: ${hausarzt.name}${hausarzt.place ? " · " + hausarzt.place : ""}` : "لم يُحفظ طبيب أسرة بعد.";
   if (document.activeElement !== $("hausarzt-name")) $("hausarzt-name").value = hausarzt.name || "";
   if (document.activeElement !== $("hausarzt-place")) $("hausarzt-place").value = hausarzt.place || "";
+  if ($("maps-key") && document.activeElement !== $("maps-key")) $("maps-key").value = mapsKey || "";
+  renderSpecialtySuggestions();
   if (document.activeElement !== $("aok-phone")) $("aok-phone").value = aokPhone || "";
   if (document.activeElement !== $("herb-note")) $("herb-note").value = herbNotes || "";
 }
@@ -1888,7 +1925,99 @@ function logout() {
   toast("أُقفلت الصفحة");
 }
 
-async function openMaps(specialtyId) {
+async function haversineKm(aLat, aLng, bLat, bLng) {
+  const rad = Math.PI / 180;
+  const dLat = (bLat - aLat) * rad;
+  const dLng = (bLng - aLng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+function renderSpecialtySuggestions() {
+  const list = $("specialist-suggestions");
+  if (!list) return;
+  const code = localStorage.getItem("khamis-ui-lang") || "ar";
+  const picks = matchSpecialties(profile.conditions || "").slice(0, 4);
+  const text = mapText();
+  list.innerHTML = picks.length
+    ? picks.map((item) => `<li><div class="item"><div><h3>${escapeHtml(item[code] || item.en || item.ar)}</h3><p>${escapeHtml(text.ask)}</p></div></div></li>`).join("")
+    : emptyItem(text.none);
+}
+
+async function findSpecialists() {
+  const text = mapText();
+  const results = $("specialist-results");
+  renderSpecialtySuggestions();
+  const key = $("maps-key")?.value.trim() || mapsKey;
+  if (!hausarzt.name) {
+    if (results) results.innerHTML = emptyItem(text.none);
+    return;
+  }
+  if (!key) {
+    toast(text.nokey);
+    return;
+  }
+  mapsKey = key;
+  await put("settings", { id: "maps", apiKey: key });
+  const code = localStorage.getItem("khamis-ui-lang") || "ar";
+  const picks = matchSpecialties(profile.conditions || "").slice(0, 3);
+  const queries = picks.length ? picks : [{ de: "Facharzt", ar: "اختصاصي", en: "specialist", uk: "фахівець", tr: "uzman" }];
+  let here = null;
+  try {
+    const pos = await new Promise((resolve, reject) => {
+      if (!navigator.geolocation) reject(new Error("no geo"));
+      else navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 8000 });
+    });
+    here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+  } catch (error) {
+    console.error(error);
+  }
+  const cards = [];
+  try {
+  for (const item of queries) {
+    const query = `${item.de} ${hausarzt.place || hausarzt.name}`.trim();
+    const response = await fetch("https://places.googleapis.com/v1/places:searchText", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": key,
+        "X-Goog-FieldMask": "places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.googleMapsUri,places.location",
+      },
+      body: JSON.stringify({
+        textQuery: query,
+        languageCode: code === "uk" ? "uk" : code,
+        maxResultCount: 3,
+        ...(here ? { locationBias: { circle: { center: { latitude: here.lat, longitude: here.lng }, radius: 15000 } } } : {}),
+      }),
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    const data = await response.json();
+    for (const place of data.places || []) {
+      const lat = place.location?.latitude;
+      const lng = place.location?.longitude;
+      const km = here && lat != null && lng != null ? haversineKm(here.lat, here.lng, lat, lng) : null;
+      cards.push({
+        name: place.displayName?.text || "",
+        address: place.formattedAddress || "",
+        phone: place.nationalPhoneNumber || "",
+        link: place.googleMapsUri || "",
+        specialty: item[code] || item.en || item.de,
+        km,
+      });
+    }
+  }
+  if (!results) return;
+  results.innerHTML = cards.length
+    ? cards.map((card) => `<li><div class="item"><div><h3>${escapeHtml(card.name)}</h3><p>${escapeHtml(card.specialty)}${card.km == null ? "" : ` · ${card.km.toFixed(1)} ${escapeHtml(text.distance)}`}</p><p>${escapeHtml(card.address)}</p><p>${escapeHtml(card.phone || text.nophone)}</p>${card.link ? `<a href="${escapeHtml(card.link)}" target="_blank" rel="noopener noreferrer">Google Maps</a>` : ""}</div></div></li>`).join("")
+    : emptyItem(text.none);
+  } catch (error) {
+    console.error(error);
+    toast(text.nokey);
+    if (results) results.innerHTML = emptyItem(text.nokey);
+  }
+}
+
+function openMaps(specialtyId) {
   const item = specialtyById(specialtyId);
   const query = item ? item.de : specialtyId;
   const city = $("map-city").value.trim();
