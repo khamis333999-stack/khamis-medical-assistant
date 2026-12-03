@@ -1,4 +1,4 @@
-const CACHE = "khamis-medical-v7";
+const CACHE = "khamis-medical-v9";
 const ASSETS = [
   "./",
   "./index.html",
@@ -12,6 +12,7 @@ const ASSETS = [
   "./i18n.js",
   "./i18n-extra.js",
   "./app.js",
+  "./login-boot.js",
   "./german.js",
   "./screenings.js",
   "./extras.js",
@@ -77,7 +78,6 @@ self.addEventListener("fetch", (event) => {
 
   if (isStaticAsset(url)) {
     event.respondWith((async () => {
-      const cached = await caches.match(request);
       const network = fetch(request).then(async (response) => {
         if (response && response.ok) {
           const cache = await caches.open(CACHE);
@@ -85,6 +85,10 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       }).catch(() => null);
+      if (/\.js$/i.test(url.pathname)) {
+        return (await network) || (await caches.match(request)) || (await caches.match("./index.html"));
+      }
+      const cached = await caches.match(request);
       return cached || (await network) || (await caches.match("./index.html"));
     })());
   }

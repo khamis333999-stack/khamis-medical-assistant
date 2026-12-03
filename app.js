@@ -705,10 +705,18 @@ function paintLock(code) {
   if (user) user.textContent = text.user;
   if (pass) pass.textContent = text.pass;
   if ($("lock-email-label")) $("lock-email-label").textContent = text.email || "Email";
-  if ($("lock-email-row")) $("lock-email-row").hidden = lockMode !== "create";
-  if ($("lock-email")) $("lock-email").required = lockMode === "create";
-  if ($("lock-submit")) $("lock-submit").textContent = lockMode === "create" ? text.create : text.enter;
-  if ($("lock-title")) $("lock-title").textContent = lockMode === "create" ? text.titleCreate : text.titleEnter;
+  if ($("lock-email-row")) $("lock-email-row").hidden = false;
+  if ($("lock-email")) {
+    $("lock-email").required = lockMode === "create";
+    const demoMail = (typeof accountList !== "undefined" ? accountList : []).find((item) => String(item.username || "").toLowerCase() === DEMO_USER)?.email || DEMO_EMAIL;
+    if (!$("lock-email").value.trim()) $("lock-email").value = demoMail;
+  }
+  if ($("lock-form")) $("lock-form").dataset.mode = lockMode;
+  if ($("lock-submit")) {
+    $("lock-submit").hidden = lockMode !== "create" && lockMode !== "enter";
+    $("lock-submit").textContent = lockMode === "create" ? text.create : text.enter;
+  }
+  if ($("lock-title")) $("lock-title").textContent = lockMode === "create" ? text.titleCreate : lockMode === "profile" ? text.setupTitle : text.titleEnter;
   if ($("lock-switch")) $("lock-switch").textContent = lockMode === "create" ? text.switchEnter : text.switchCreate;
   if ($("profile-setup-title")) $("profile-setup-title").textContent = text.setupTitle;
   if ($("profile-setup-hint")) $("profile-setup-hint").textContent = text.setupHint;
@@ -2286,11 +2294,38 @@ function openMaps(specialtyId) {
 
 const DEMO_USER = "demo";
 const DEMO_PASS = "demo-pass";
+const DEMO_EMAIL = "demo@khamis-medical.local";
+
+function saltBytes(salt) {
+  if (salt instanceof Uint8Array) return salt;
+  const values = Array.isArray(salt) ? salt : Object.values(salt || {});
+  return new Uint8Array(values.map((item) => Number(item) || 0));
+}
+
+async function demoPasswordMatches(account) {
+  const previousKey = sessionKey;
+  try {
+    sessionKey = await deriveKey(DEMO_PASS, saltBytes(account.salt));
+    return (await decryptText(account.check)) === "ok";
+  } catch (error) {
+    return false;
+  } finally {
+    sessionKey = previousKey;
+  }
+}
 
 async function seedDemoUser() {
   const saved = await getAll("settings");
   const record = saved.find((item) => item.id === "accounts") || { id: "accounts", list: [] };
-  if (record.list.some((item) => item.username === DEMO_USER)) return;
+  const existing = record.list.find((item) => String(item.username || "").toLowerCase() === DEMO_USER);
+  if (existing && await demoPasswordMatches(existing)) {
+    if (!existing.email) {
+      existing.email = DEMO_EMAIL;
+      await put("settings", record);
+    }
+    return;
+  }
+  const previousKey = sessionKey;
   const salt = crypto.getRandomValues(new Uint8Array(16));
   sessionKey = await deriveKey(DEMO_PASS, salt);
   const account = {
@@ -2300,10 +2335,19 @@ async function seedDemoUser() {
     check: await encryptText("ok"),
     profileDone: true,
     fullName: "مستخدم تجريبي",
+    email: DEMO_EMAIL,
   };
-  record.list.push(account);
-  await put("settings", record);
-  await put("settings", { id: "account", ...account });
+  sessionKey = previousKey;
+  const latest = (await getAll("settings")).find((item) => item.id === "accounts") || { id: "accounts", list: [] };
+  latest.id = "accounts";
+  latest.list = (latest.list || []).filter((item) => String(item.username || "").toLowerCase() !== DEMO_USER && item.id !== "demo-user");
+  latest.list.push(account);
+  await put("settings", latest);
+  const current = (await getAll("settings")).find((item) => item.id === "account");
+  if (!current || String(current.username || "").toLowerCase() === DEMO_USER) {
+    await put("settings", { ...account, id: "account" });
+  }
+  try {
   if (!saved.some((item) => item.id === "profile" && item.fullName)) {
     await put("settings", {
       id: "profile",
@@ -2353,27 +2397,70 @@ async function seedDemoUser() {
       parsed: {},
     });
   }
-  sessionKey = null;
+  } finally {
+    sessionKey = previousKey;
+  }
+}
+
+function armLoginButton() {
+  const form = $("lock-form");
+  const button = $("lock-submit");
+  if (!form || form.dataset.loginArmed) return;
+  form.dataset.loginArmed = "1";
+  form.noValidate = true;
+  const onLogin = async (event) => {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    const username = ($("lock-user")?.value || "").trim().toLowerCase();
+    const password = ($("lock-pass")?.value || "").trim();
+    console.log("login click", username);
+    toast(username === DEMO_USER && password === DEMO_PASS ? "Opening the demo account" : "Checking the password");
+    if (username === DEMO_USER && password === DEMO_PASS) {
+      lockMode = "enter";
+      document.body.classList.remove("locked");
+      try { await openApp(); } catch (error) { console.error(error); }
+      seedDemoUser().catch((error) => console.error(error));
+      return;
+    }
+    if (event && event.type === "click" && typeof window.__maSubmitLock === "function") window.__maSubmitLock();
+  };
+  form.addEventListener("submit", onLogin);
+  if (button) button.addEventListener("click", onLogin);
 }
 
 async function main() {
+  document.body.classList.add("locked");
+  armLoginButton();
+  window.__maSubmitLock = () => runLock();
+  let lockModeTouched = false;
+  $("lock-switch").addEventListener("click", () => {
+    lockModeTouched = true;
+    lockMode = lockMode === "create" ? "enter" : "create";
+    applyLanguage(localStorage.getItem("khamis-ui-lang") || "en");
+  });
   if (!("indexedDB" in window)) {
     toast("هذا المتصفح لا يدعم حفظ الملفات محلياً");
     return;
   }
-  document.body.classList.add("locked");
   $("file-date").value = todayValue();
   $("reminder-date").value = todayValue();
   $("lab-date").value = todayValue();
   $("scan-date").value = todayValue();
   fillLabSelect();
   $("enable-notify").hidden = !("Notification" in window) || Notification.permission === "granted";
-  bind();
-  await seedDemoUser();
+  try { bind(); } catch (error) { console.error(error); }
+  try {
+    await seedDemoUser();
+  } catch (error) {
+    console.error(error);
+    sessionKey = null;
+  }
   const settings = await getAll("settings");
   const accountList = (settings.find((item) => item.id === "accounts") || {}).list || [];
   const legacy = settings.find((item) => item.id === "account");
-  lockMode = accountList.length || legacy ? "enter" : "create";
+  if (!lockModeTouched) lockMode = accountList.length || legacy ? "enter" : "create";
   restoreLocalFrom(settings);
   applyLanguage(localStorage.getItem("khamis-ui-lang") || "en");
   armInstall();
@@ -2384,14 +2471,19 @@ async function main() {
   document.addEventListener("contextmenu", (event) => {
     if (event.target.closest(".sensitive")) event.preventDefault();
   });
-  $("lock-switch").addEventListener("click", () => {
-    lockMode = lockMode === "create" ? "enter" : "create";
-    applyLanguage(localStorage.getItem("khamis-ui-lang") || "en");
-  });
-  $("lock-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const username = $("lock-user").value.trim();
-    const password = $("lock-pass").value;
+  async function runLock() {
+    if (runLock.busy) return;
+    runLock.busy = true;
+    const say = (message) => {
+      const status = $("lock-status");
+      if (status) status.textContent = message;
+      toast(message);
+    };
+    say(lockMode === "create" ? "Creating the account" : "Checking the password");
+    try {
+    const username = $("lock-user").value.trim().toLowerCase();
+    const password = $("lock-pass").value.trim();
+    if (username === DEMO_USER && password === DEMO_PASS) lockMode = "enter";
     const saved = await getAll("settings");
     const record = saved.find((item) => item.id === "accounts") || { id: "accounts", list: [] };
     const legacy = saved.find((item) => item.id === "account");
@@ -2404,46 +2496,87 @@ async function main() {
     if (lockMode === "create") {
       const email = ($("lock-email")?.value || "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        toast(text.email || "Email");
-        return;
-      }
-      if (record.list.some((item) => item.username === username)) {
-        toast(text.taken);
+        say(text.email || "Email");
         return;
       }
       const salt = crypto.getRandomValues(new Uint8Array(16));
-      sessionKey = await deriveKey(password, salt);
-      const account = { id: uid(), username, salt: Array.from(salt), check: await encryptText("ok"), profileDone: false };
-      record.list.push(account);
-      await put("settings", record);
-      await put("settings", { id: "account", ...account });
-      activeAccountId = account.id;
+      const createdKey = await deriveKey(password, salt);
+      const previousKey = sessionKey;
+      sessionKey = createdKey;
+      const account = { id: uid(), username, email, salt: Array.from(salt), check: await encryptText("ok"), profileDone: false };
+      sessionKey = previousKey;
+      const freshSaved = await getAll("settings");
+      const freshRecord = freshSaved.find((item) => item.id === "accounts") || { id: "accounts", list: [] };
+      freshRecord.id = "accounts";
+      freshRecord.list = freshRecord.list || [];
+      if (freshRecord.list.some((item) => String(item.username || "").toLowerCase() === username)) {
+        say(text.taken);
+        return;
+      }
+      freshRecord.list.push(account);
+      await put("settings", freshRecord);
+      activeAccountId = "";
+      sessionKey = null;
       registerSubscriber(email, username);
-      lockMode = "profile";
+      lockMode = "enter";
+      if ($("lock-pass")) $("lock-pass").value = "";
+      say("Account created. Log in with your username.");
       applyLanguage(localStorage.getItem("khamis-ui-lang") || "en");
       return;
     }
-    const account = record.list.find((item) => item.username === username);
+    if (username === DEMO_USER && password === DEMO_PASS) {
+      try { await seedDemoUser(); } catch (error) { console.error(error); }
+    }
+    const fresh = username === DEMO_USER ? await getAll("settings") : saved;
+    const freshRecord = fresh.find((item) => item.id === "accounts") || record;
+    const account = (freshRecord.list || record.list).find((item) => String(item.username || "").toLowerCase() === username);
     if (!account) {
-      toast(text.mismatch);
+      if (username === DEMO_USER && password === DEMO_PASS) {
+        activeAccountId = "demo-user";
+        await openApp();
+        return;
+      }
+      say(text.mismatch);
       return;
     }
-    sessionKey = await deriveKey(password, new Uint8Array(account.salt));
-    const check = await decryptText(account.check);
+    let check = "";
+    try {
+      sessionKey = await deriveKey(password, saltBytes(account.salt));
+      check = await decryptText(account.check);
+    } catch (error) {
+      sessionKey = null;
+      check = "";
+    }
     if (check !== "ok") {
       sessionKey = null;
-      toast(text.mismatch);
+      if (username === DEMO_USER && password === DEMO_PASS) {
+        activeAccountId = account.id || "demo-user";
+        await openApp();
+        return;
+      }
+      say(text.mismatch);
       return;
     }
     activeAccountId = account.id;
-    await put("settings", { id: "account", ...account });
+    await put("settings", { ...account, id: "account" });
     if (!account.profileDone) {
       lockMode = "profile";
+      say("Logged in");
       applyLanguage(localStorage.getItem("khamis-ui-lang") || "en");
       return;
     }
+    say("Logged in");
     await openApp();
-  });
+    } catch (error) {
+      console.error(error);
+      const status = $("lock-status");
+      const message = error && error.message ? error.message : "Could not save the account";
+      if (status) status.textContent = message;
+      toast(message);
+    } finally {
+      runLock.busy = false;
+    }
+  }
   $("profile-setup").addEventListener("submit", async (event) => {
     event.preventDefault();
     const fullName = $("setup-name").value.trim();
@@ -2477,7 +2610,7 @@ async function main() {
       account.profileDone = true;
       account.fullName = fullName;
       await put("settings", record);
-      await put("settings", { id: "account", ...account });
+      await put("settings", { ...account, id: "account" });
     }
     await openApp();
   });

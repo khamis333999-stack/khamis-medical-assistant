@@ -677,7 +677,7 @@
     </main>
 
     <div id="lock" class="lock">
-      <form id="lock-form" class="card form-grid">
+      <form id="lock-form" class="card form-grid" novalidate>
         <h2 id="lock-title" data-i18n="titleEnter">Log in</h2>
         <p class="hint wide" data-i18n="lockHint">Saved only in this browser. The page locks after ten idle minutes.</p>
         <label class="lock-lang wide">
@@ -685,10 +685,11 @@
           <select id="lock-ui-lang" class="lang-select" aria-label="Language"></select>
         </label>
         <label><span id="lock-user-label" data-i18n="user">Username</span><input id="lock-user" type="text" required maxlength="40" autocomplete="username" /></label>
-        <label id="lock-email-row"><span id="lock-email-label" data-i18n="email">Email</span><input id="lock-email" type="email" maxlength="120" autocomplete="email" /></label>
-        <label><span id="lock-pass-label" data-i18n="pass">Password</span><input id="lock-pass" type="password" required minlength="4" autocomplete="new-password" /></label>
+        <label id="lock-email-row"><span id="lock-email-label" data-i18n="email">Email</span><input id="lock-email" type="email" maxlength="120" autocomplete="email" value="demo@khamis-medical.local" /></label>
+        <label><span id="lock-pass-label" data-i18n="pass">Password</span><input id="lock-pass" type="password" required minlength="4" autocomplete="current-password" /></label>
+        <p id="lock-status" class="hint wide" role="status"></p>
         <div class="form-actions wide">
-          <button type="submit" id="lock-submit" data-i18n="enter">Log in</button>
+          <button type="button" id="lock-submit" data-i18n="enter">Log in</button>
           <button type="button" id="lock-switch" class="ghost" data-i18n="switchCreate">Create account</button>
           <button type="button" id="open-help-lock" class="ghost" data-i18n="help">Help</button>
         </div>
@@ -746,6 +747,7 @@
       </div>
     </dialog>
     <div id="toast" role="status" aria-live="polite"></div>
+    <script src="login-boot.js?v=login8"></script>
     <script src="german.js"></script>
     <script src="screenings.js"></script>
     <script src="extras.js"></script>
@@ -755,6 +757,6 @@
     <script src="i18n.js"></script>
     <script src="i18n-extra.js"></script>
     <script src="advice-i18n.js"></script>
-    <script src="app.js"></script>
+    <script src="app.js?v=login8"></script>
   </body>
 </html>

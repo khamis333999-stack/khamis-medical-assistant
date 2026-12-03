@@ -245,6 +245,7 @@ td.lab-high { background: #f8d0d0; color: #7a1f1f; font-weight: 700; }
 .ghost { border: 1px solid var(--line); background: white; }
 
 .card { padding: 18px; }
+[hidden] { display: none !important; }
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
