@@ -1142,6 +1142,37 @@ function bind() {
   $("ai-diseases").addEventListener("click", () => runAssist("diseases"));
   $("ai-drug-compare").addEventListener("click", () => runAssist("drugs"));
   $("ai-classes").addEventListener("click", () => runAssist("classes"));
+  $("ai-labs").addEventListener("click", async () => {
+    const local = labAnalysisText();
+    const output = $("ai-output");
+    output.textContent = local;
+    const key = (aiSettings.apiKey || "").trim();
+    if (!key) return;
+    output.textContent = `${local}\n\nجارٍ تلخيص الاتجاه للمناقشة مع الطبيب…`;
+    try {
+      const response = await fetch(chatEndpoint(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({
+          model: aiSettings.model || "gpt-4o-mini",
+          messages: [
+            { role: "system", content: "لخّص اتجاه الأرقام بالعربية واقترح أسئلة لطرحها على الطبيب. ممنوع: التشخيص، اسم مرض كاستنتاج، اسم دواء، وأي جرعة أو رقم علاج. إذا لم تستطع الالتزام فاكتب فقط: ناقش هذه الأرقام مع طبيبك." },
+            { role: "user", content: local },
+          ],
+        }),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      const data = await response.json();
+      const text = data.choices?.[0]?.message?.content || "";
+      const unsafe = /\d+\s*(mg|µg|mcg|ملغ|وحدة|iu|ie)\b/i.test(text);
+      output.textContent = unsafe
+        ? `${local}\n\nأُبقي الملخص المحلي لأن الرد احتوى على جرعة.`
+        : `${NOT_DIAGNOSIS}\n\n${text}`;
+    } catch (error) {
+      console.error(error);
+      output.textContent = `${local}\n\nتعذر استخدام المفتاح. بقي الملخص المحلي.`;
+    }
+  });
   $("ai-compare").addEventListener("click", async () => {
     const recent = await sliceStore("fileIndex", { index: "addedAt", direction: "prev", offset: 0, limit: 8 });
     const docs = [];
@@ -1450,6 +1481,39 @@ function savedLabTask(id) {
   return labTasks.find((item) => item.id === id) || { id, doneOn: "", nextDue: "" };
 }
 
+const NOT_DIAGNOSIS = "العربية: هذا ليس تشخيصاً طبياً. Deutsch: Das ist keine medizinische Diagnose. English: This is not a medical diagnosis. Українська: Це не медичний діагноз. Türkçe: Bu tıbbi bir tanı değildir.";
+
+function labFlag(test, value) {
+  if (!test || !Number.isFinite(Number(value)) || (test.low == null && test.high == null)) return "";
+  const number = Number(value);
+  if (test.low != null && number < test.low) return "low";
+  if (test.high != null && number > test.high) return "high";
+  return "ok";
+}
+
+function labSeries(testId) {
+  return labs.filter((item) => item.testId === testId && Number.isFinite(Number(item.value))).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+
+function labAnalysisText() {
+  const ids = [...new Set(labs.map((item) => item.testId))];
+  if (!ids.length) return "لا توجد نتائج محفوظة بعد.";
+  const lines = [NOT_DIAGNOSIS, "المدى العام للبالغين للمناقشة فقط، ومدى ورقة المختبر هو المرجع."];
+  for (const id of ids) {
+    const test = labTest(id);
+    const series = labSeries(id);
+    if (!series.length) continue;
+    const last = series[series.length - 1];
+    const flag = labFlag(test, last.value);
+    const mark = flag === "high" ? "أعلى من المدى العام" : flag === "low" ? "أدنى من المدى العام" : flag === "ok" ? "داخل المدى العام" : "بلا مدى عام محفوظ";
+    const trend = series.length >= 2 ? trendLabel(Number(series[series.length - 2].value), Number(last.value)) : "قياس واحد";
+    const path = series.map((item) => `${item.date}: ${item.value}`).join(" ← ");
+    lines.push(`${test ? test.ar : id} (${test?.unit || ""}): ${path}. آخر قيمة ${mark}. الاتجاه: ${trend}.`);
+  }
+  lines.push("ما يُناقش مع الطبيب هو تكرار الفحص أو مراجعة المدى المكتوب على التقرير، وليس اسماً لمرض ولا جرعة.");
+  return lines.join("\n");
+}
+
 function renderLabs() {
   const plan = $("lab-plan");
   const table = $("lab-table");
@@ -1479,7 +1543,11 @@ function renderLabs() {
     const series = dates.map((date) => labs.find((item) => item.testId === id && item.date === date)?.value);
     const numbers = series.filter((value) => Number.isFinite(value));
     const trend = numbers.length >= 2 ? trendLabel(numbers[numbers.length - 2], numbers[numbers.length - 1]) : "";
-    const cells = series.map((value) => `<td>${Number.isFinite(value) ? escapeHtml(String(value)) : "—"}</td>`).join("");
+    const cells = series.map((value) => {
+      if (!Number.isFinite(value)) return "<td>—</td>";
+      const flag = labFlag(test, value);
+      return `<td class="${flag ? `lab-${flag}` : ""}">${escapeHtml(String(value))}</td>`;
+    }).join("");
     return `<tr><th>${escapeHtml(test ? test.ar : id)}</th>${cells}<td>${escapeHtml(trend)}</td></tr>`;
   }).join("");
   table.innerHTML = `<table><thead><tr><th>التحليل</th>${head}<th>الاتجاه</th></tr></thead><tbody>${rows}</tbody></table>`;

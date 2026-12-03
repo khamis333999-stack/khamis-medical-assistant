@@ -222,6 +222,10 @@ main { padding: 18px 7vw 40px; display: grid; gap: 18px; }
 }
 .pill.warn { background: var(--warn-bg); color: var(--warn); }
 .pill.ok { background: #e5f6ec; color: var(--ok); }
+.disclaimer { font-weight: 700; color: #1a4f4c; }
+td.lab-ok { background: #e5f6ec; color: #1f6b45; font-weight: 700; }
+td.lab-low { background: #fff1e4; color: #9a4d12; font-weight: 700; }
+td.lab-high { background: #f8d0d0; color: #7a1f1f; font-weight: 700; }
 
 .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .quiet, .danger, .ghost {
