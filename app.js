@@ -2193,6 +2193,78 @@ function openMaps(specialtyId) {
   }
 }
 
+const DEMO_USER = "demo";
+const DEMO_PASS = "demo-pass";
+
+async function seedDemoUser() {
+  const saved = await getAll("settings");
+  const record = saved.find((item) => item.id === "accounts") || { id: "accounts", list: [] };
+  if (record.list.some((item) => item.username === DEMO_USER)) return;
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  sessionKey = await deriveKey(DEMO_PASS, salt);
+  const account = {
+    id: "demo-user",
+    username: DEMO_USER,
+    salt: Array.from(salt),
+    check: await encryptText("ok"),
+    profileDone: true,
+    fullName: "مستخدم تجريبي",
+  };
+  record.list.push(account);
+  await put("settings", record);
+  await put("settings", { id: "account", ...account });
+  if (!saved.some((item) => item.id === "profile" && item.fullName)) {
+    await put("settings", {
+      id: "profile",
+      fullName: "مستخدم تجريبي",
+      ageYears: 45,
+      birthDate: "1981-01-01",
+      sex: "m",
+      weightKg: 80,
+      heightCm: 175,
+      bmi: 26.1,
+      conditions: "diabetes سكري",
+    });
+    await put("settings", { id: "hausarzt", name: "Dr Sample", place: "Sample clinic" });
+    await put("settings", {
+      id: "specialists",
+      list: [{ id: "demo-endo", name: "Dr Sample Endo", specialty: "Endocrinology غدد", phone: "000000", address: "Sample clinic" }],
+    });
+    await put("labs", { id: "demo-glu-1", testId: "glucose", value: 90, date: "2026-06-01" });
+    await put("labs", { id: "demo-glu-2", testId: "glucose", value: 110, date: "2026-11-01" });
+    const report = "Sample report, not a real patient.\nGlucose: 110";
+    const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
+    await saveFileRecord({
+      id: "demo-report",
+      name: "sample-glucose.txt",
+      mime: "text/plain",
+      blob: new Blob([report], { type: "text/plain" }),
+      category: "report",
+      date: "2026-11-01",
+      note: "Glucose",
+      addedAt: Date.now(),
+      text: report,
+      labValue: 110,
+      language: "en",
+      parsed: { patient: "مستخدم تجريبي", diagnosis: "diabetes" },
+    });
+    await saveFileRecord({
+      id: "demo-image",
+      name: "sample-image.png",
+      mime: "image/png",
+      blob: new Blob([png], { type: "image/png" }),
+      category: "report",
+      date: "2026-11-01",
+      note: "Sample image",
+      addedAt: Date.now(),
+      text: "",
+      language: "en",
+      parsed: {},
+    });
+  }
+  sessionKey = null;
+}
+
 async function main() {
   if (!("indexedDB" in window)) {
     toast("هذا المتصفح لا يدعم حفظ الملفات محلياً");
@@ -2206,6 +2278,7 @@ async function main() {
   fillLabSelect();
   $("enable-notify").hidden = !("Notification" in window) || Notification.permission === "granted";
   bind();
+  await seedDemoUser();
   const settings = await getAll("settings");
   const accountList = (settings.find((item) => item.id === "accounts") || {}).list || [];
   const legacy = settings.find((item) => item.id === "account");
