@@ -1,5 +1,5 @@
 const DB_NAME = "medical-assistant";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const LANG_PILL = { ar: "ملف عربي", de: "ملف ألماني", uk: "ملف أوكراني", tr: "ملف تركي", en: "ملف إنجليزي" };
 const LANG_NAME = { ar: "عربي", de: "ألماني", uk: "أوكراني", tr: "تركي", en: "إنجليزي" };
 
@@ -22,6 +22,7 @@ let herbNotes = "";
 let bonusEntries = [];
 let hausarzt = { name: "", place: "" };
 let aokPhone = "";
+let scans = [];
 
 function openDb() {
   if (!dbPromise) {
@@ -35,7 +36,7 @@ function openDb() {
         if (!db.objectStoreNames.contains("appointments")) {
           db.createObjectStore("appointments", { keyPath: "id" });
         }
-        for (const name of ["reminders", "screenings", "labs", "labTasks", "settings"]) {
+        for (const name of ["reminders", "screenings", "labs", "labTasks", "settings", "scans"]) {
           if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: "id" });
         }
       };
@@ -264,6 +265,7 @@ function render() {
   renderAok();
   renderHerbs();
   renderSpecialties();
+  renderScans();
   renderHomeDoctor();
   syncProfileForm();
   fireDueReminders();
@@ -290,7 +292,7 @@ async function maybeNotify(due) {
 }
 
 async function refresh() {
-  const [nextFiles, nextAppointments, nextReminders, nextScreenings, nextLabs, nextTasks, settings] =
+  const [nextFiles, nextAppointments, nextReminders, nextScreenings, nextLabs, nextTasks, nextScans, settings] =
     await Promise.all([
       getAll("files"),
       getAll("appointments"),
@@ -298,6 +300,7 @@ async function refresh() {
       getAll("screenings"),
       getAll("labs"),
       getAll("labTasks"),
+      getAll("scans"),
       getAll("settings"),
     ]);
   files = nextFiles;
@@ -306,6 +309,7 @@ async function refresh() {
   screeningState = nextScreenings;
   labs = nextLabs;
   labTasks = nextTasks;
+  scans = nextScans;
   profile = { birthDate: "", sex: "any", ...(settings.find((item) => item.id === "profile") || {}) };
   hausarzt = { name: "", place: "", ...(settings.find((item) => item.id === "hausarzt") || {}) };
   bonusEntries = (settings.find((item) => item.id === "bonus") || {}).entries || [];
@@ -426,6 +430,13 @@ function bind() {
     if (deleteApptId && confirm("حذف هذا الموعد؟")) {
       await remove("appointments", deleteApptId);
       toast("حُذف الموعد");
+      await refresh();
+      return;
+    }
+    const deleteScanId = event.target.closest("[data-delete-scan]")?.dataset.deleteScan;
+    if (deleteScanId && confirm("حذف هذه الصورة من الجهاز؟")) {
+      await remove("scans", deleteScanId);
+      toast("حُذفت الصورة");
       await refresh();
       return;
     }
@@ -623,6 +634,7 @@ function bind() {
   $("ai-specialty").addEventListener("click", () => runAssist("specialty"));
   $("ai-diseases").addEventListener("click", () => runAssist("diseases"));
   $("ai-drug-compare").addEventListener("click", () => runAssist("drugs"));
+  $("ai-classes").addEventListener("click", () => runAssist("classes"));
 
   $("file-search").addEventListener("input", () => render());
   $("archive-search").addEventListener("input", () => renderArchive());
@@ -661,6 +673,32 @@ function bind() {
     $("compare-output").innerHTML = rows.map((row) => `<div><strong>${escapeHtml(row.label)}</strong><div class="diff-add">${row.added.map(escapeHtml).join(" · ") || "لا إضافة"}</div><div class="diff-del">${row.removed.map(escapeHtml).join(" · ") || "لا حذف"}</div></div>`).join("");
   });
   $("translate-run").addEventListener("click", () => runAssist("translate"));
+  $("scan-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const date = $("scan-date").value;
+    const note = $("scan-note").value.trim();
+    const picked = [...$("scan-files").files];
+    for (const blob of picked) {
+      await put("scans", {
+        id: uid(),
+        name: blob.name,
+        mime: blob.type || "image/*",
+        blob,
+        date,
+        note,
+      });
+    }
+    event.target.reset();
+    $("scan-date").value = todayValue();
+    toast("حُفظت صور الأشعة على هذا الجهاز");
+    await refresh();
+  });
+  $("scan-note-btn").addEventListener("click", () => {
+    const dates = [...new Set(scans.map((item) => item.date))].sort();
+    $("scan-output").textContent = dates.length < 2
+      ? "احفظ صورتين على الأقل من تاريخين مختلفين للمقارنة."
+      : `مقارنة بصرية بين ${dates[0]} و${dates[dates.length - 1]}. المتصفح لا يقرأ الأشعة ولا يصف فرقاً طبياً. أي اختلاف يقرره طبيب الأشعة.`;
+  });
   $("show-done").addEventListener("change", render);
   $("viewer-close").addEventListener("click", () => $("viewer").close());
   $("enable-notify").addEventListener("click", async () => {
@@ -901,6 +939,7 @@ function localAssist(task) {
     return `${compareDiseases(parsed.diagnosis)}\nالمقارنة للفهم العام وليست تفريقاً طبياً.`;
   }
   if (task === "drugs") return compareMedications(parsed.medications);
+  if (task === "classes") return medicationClassSuggestions(parsed.diagnosis, labs);
   if (task === "translate") {
     const target = LANG_NAME[$("translate-lang").value] || "عربي";
     if (!latest?.text) return "لا يوجد نص مستخرج لترجمته.";
@@ -954,6 +993,34 @@ function todayValue() {
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");
   return `${now.getFullYear()}-${month}-${day}`;
+}
+
+let scanUrls = [];
+
+function renderScans() {
+  const node = $("scan-compare");
+  if (!node) return;
+  scanUrls.forEach((url) => URL.revokeObjectURL(url));
+  scanUrls = [];
+  node.replaceChildren();
+  const ordered = [...scans].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  for (const scan of ordered) {
+    const url = URL.createObjectURL(scan.blob);
+    scanUrls.push(url);
+    const fig = document.createElement("figure");
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = scan.name || "أشعة";
+    const cap = document.createElement("figcaption");
+    cap.textContent = `${scan.date} · ${scan.name || "صورة"}`;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "danger";
+    remove.dataset.deleteScan = scan.id;
+    remove.textContent = "حذف";
+    fig.append(img, cap, remove);
+    node.append(fig);
+  }
 }
 
 function renderHomeDoctor() {
@@ -1107,6 +1174,7 @@ async function main() {
   $("file-date").value = todayValue();
   $("reminder-date").value = todayValue();
   $("lab-date").value = todayValue();
+  $("scan-date").value = todayValue();
   fillLabSelect();
   $("enable-notify").hidden = !("Notification" in window) || Notification.permission === "granted";
   bind();

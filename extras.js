@@ -111,6 +111,22 @@ function compareDiseases(diagnoses) {
   return names.map((name) => `${name}\n${conditionGuide(name)}`).join("\n\n");
 }
 
+function medicationClassSuggestions(diagnosis, labRows) {
+  const text = `${diagnosis || ""} ${(labRows || []).map((item) => item.testId).join(" ")}`.toLowerCase();
+  const classes = [];
+  if (/diabetes|zucker|glukose|glucose|سكر|سكري/.test(text) || (labRows || []).some((item) => item.testId === "glucose")) {
+    classes.push("فئة أدوية السكري، إذا أكد الطبيب التشخيص.");
+  }
+  if (/blutdruck|pressure|hyperton|ضغط/.test(text)) classes.push("فئة أدوية ضغط الدم، إذا أكد الطبيب التشخيص.");
+  if (/cholesterol|cholesterin|lipid|كوليسترول|دهون/.test(text) || (labRows || []).some((item) => ["cholesterol", "ldl", "triglycerides"].includes(item.testId))) {
+    classes.push("فئة أدوية دهون الدم، إذا رأى الطبيب أن القيم تحتاج علاجاً.");
+  }
+  const body = classes.length
+    ? classes.join("\n")
+    : "لا توجد فئة دوائية عامة مطابقة للنص أو للقيم المحفوظة.";
+  return `${body}\nهذا اقتراح لفئة دوائية فقط، وليس وصفة ولا اسماً لدواء ولا جرعة. لا تبدأ علاجاً ولا تغيّره إلا مع الطبيب.`;
+}
+
 function compareMedications(medications) {
   const names = [...new Set(String(medications || "").split(/[·\n,;]+/).map((item) => item.trim()).filter(Boolean))];
   if (!names.length) return "لا توجد أدوية مستخرجة للمقارنة.";

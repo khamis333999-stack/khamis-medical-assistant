@@ -35,11 +35,26 @@
         <button type="button" class="tab" data-view="aok">التأمين</button>
         <button type="button" class="tab" data-view="herbs">نباتات</button>
         <button type="button" class="tab" data-view="specialties">الاختصاصات</button>
+        <button type="button" class="tab" data-view="scans">مقارنة الأشعة</button>
       </nav>
     </header>
 
     <main>
       <section id="view-home" class="view">
+        <section class="hero" aria-label="غلاف المساعد الطبي">
+          <div class="hero-copy">
+            <p class="hero-kicker">أهلاً بك</p>
+            <h2>ملفاتك الطبية في مكان هادئ وآمن</h2>
+            <p>احفظ التقارير والمواعيد على هذا الجهاز، وارجع إليها متى شئت.</p>
+          </div>
+          <svg class="hero-art" viewBox="0 0 360 180" role="img" aria-label="صليب طبي مع خط نبض">
+            <rect width="360" height="180" rx="28" fill="#e7f4f2" />
+            <circle cx="250" cy="90" r="58" fill="#d7ebe4" />
+            <rect x="232" y="62" width="36" height="56" rx="8" fill="#1f8a84" />
+            <rect x="222" y="76" width="56" height="28" rx="8" fill="#1f8a84" />
+            <path d="M28 108h54l16-36 18 58 16-28h46" fill="none" stroke="#2f6f9f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </section>
         <div class="panel">
           <div class="panel-head"><h2>طبيب الأسرة</h2></div>
           <form id="hausarzt-form" class="form-grid">
@@ -330,6 +345,7 @@
             <button type="button" id="ai-specialty" class="ghost">اقتراح اختصاص</button>
             <button type="button" id="ai-diseases" class="ghost">مقارنة التشخيصات</button>
             <button type="button" id="ai-drug-compare" class="ghost">مقارنة الأدوية</button>
+            <button type="button" id="ai-classes" class="ghost">فئات دوائية عامة</button>
           </div>
           <pre id="ai-output" class="ai-output wide sensitive">لم يُطلب شيء بعد.</pre>
         </div>
@@ -415,6 +431,24 @@
           </div>
           <label>مدينة إن رُفض الموقع<input id="map-city" type="text" placeholder="Berlin" /></label>
           <ul id="specialty-list" class="list"></ul>
+        </div>
+      </section>
+
+      <section id="view-scans" class="view" hidden>
+        <form id="scan-form" class="card form-grid">
+          <h2>صور أشعة للمقارنة</h2>
+          <p class="hint wide">تُحفظ الصور على هذا الجهاز مع التاريخ. العرض جنباً إلى جنب للمراجعة البصرية فقط، ولا يقرأ المتصفح الأشعة تشخيصياً.</p>
+          <label>الصور<input id="scan-files" type="file" accept="image/*" multiple required /></label>
+          <label>التاريخ<input id="scan-date" type="date" required /></label>
+          <label class="wide">ملاحظة<input id="scan-note" type="text" maxlength="160" /></label>
+          <div class="form-actions wide">
+            <button type="submit">حفظ الصور</button>
+            <button type="button" id="scan-note-btn" class="ghost">ملاحظة مقارنة بالعربية</button>
+          </div>
+        </form>
+        <div class="panel">
+          <div id="scan-compare" class="scan-grid"></div>
+          <pre id="scan-output" class="ai-output"></pre>
         </div>
       </section>
     </main>
