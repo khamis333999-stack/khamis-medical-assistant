@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>المساعد الطبي</title>
+    <meta
+      name="description"
+      content="يحفظ الملفات الطبية على جهازك ويذكّرك بالمواعيد."
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect rx='8' width='32' height='32' fill='%230f6e6b'/%3E%3Cpath d='M15 7h2v18h-2zM7 15h18v2H7z' fill='white'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">+</span>
+        <div>
+          <h1>المساعد الطبي</h1>
+          <p>ملفاتك ومواعيدك تبقى على هذا الجهاز</p>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="أقسام التطبيق">
+        <button type="button" class="tab active" data-view="home">الرئيسية</button>
+        <button type="button" class="tab" data-view="files">الملفات</button>
+        <button type="button" class="tab" data-view="appointments">المواعيد</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="view-home" class="view">
+        <div class="stats">
+          <article class="stat">
+            <span id="stat-files">0</span>
+            <small>ملف طبي</small>
+          </article>
+          <article class="stat">
+            <span id="stat-upcoming">0</span>
+            <small>موعد قادم</small>
+          </article>
+          <article class="stat">
+            <span id="stat-soon">0</span>
+            <small>خلال يومين</small>
+          </article>
+        </div>
+
+        <div class="panel" id="alert-panel" hidden>
+          <div class="panel-head">
+            <h2>تذكيرات</h2>
+            <button type="button" id="enable-notify" class="ghost">تفعيل إشعارات المتصفح</button>
+          </div>
+          <ul id="alert-list" class="list"></ul>
+        </div>
+
+        <div class="split">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>أقرب المواعيد</h2>
+              <button type="button" class="linkish" data-view="appointments">عرض الكل</button>
+            </div>
+            <ul id="home-appointments" class="list"></ul>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <h2>آخر الملفات</h2>
+              <button type="button" class="linkish" data-view="files">عرض الكل</button>
+            </div>
+            <ul id="home-files" class="list"></ul>
+          </section>
+        </div>
+      </section>
+
+      <section id="view-files" class="view" hidden>
+        <form id="file-form" class="card form-grid">
+          <h2>حفظ ملف</h2>
+          <label class="wide">
+            الملف
+            <input
+              id="file-input"
+              name="file"
+              type="file"
+              accept="application/pdf,text/plain,.pdf,.txt,.csv,.xml,image/*"
+              required
+            />
+          </label>
+          <p class="hint wide">
+            ملفات PDF والنصوص الألمانية تُقرأ على هذا الجهاز. يُستخرج منها الاسم والتاريخ والطبيب والتشخيص إن وُجدت في النص، ثم تُحفظ مع الملف.
+          </p>
+          <div id="file-readout" class="readout wide" hidden></div>
+          <label>
+            النوع
+            <select id="file-category" name="category">
+              <option value="تحليل">تحليل</option>
+              <option value="أشعة">أشعة</option>
+              <option value="وصفة">وصفة</option>
+              <option value="تقرير">تقرير</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </label>
+          <label>
+            تاريخ الملف
+            <input id="file-date" name="date" type="date" required />
+          </label>
+          <label class="wide">
+            ملاحظة
+            <input id="file-note" name="note" type="text" maxlength="200" placeholder="مثال: تحليل دم، د. سامي" />
+          </label>
+          <div class="form-actions wide">
+            <button type="submit">حفظ الملف</button>
+          </div>
+        </form>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>الملفات المحفوظة</h2>
+            <input id="file-search" type="search" placeholder="بحث بالاسم أو النص المستخرج" />
+          </div>
+          <ul id="file-list" class="list"></ul>
+        </div>
+      </section>
+
+      <section id="view-appointments" class="view" hidden>
+        <form id="appt-form" class="card form-grid">
+          <h2>موعد جديد</h2>
+          <label>
+            عنوان الموعد
+            <input id="appt-title" name="title" type="text" required maxlength="120" placeholder="مثال: مراجعة العيادة" />
+          </label>
+          <label>
+            الطبيب
+            <input id="appt-doctor" name="doctor" type="text" maxlength="80" />
+          </label>
+          <label>
+            المكان
+            <input id="appt-place" name="place" type="text" maxlength="120" />
+          </label>
+          <label>
+            التاريخ والوقت
+            <input id="appt-when" name="when" type="datetime-local" required />
+          </label>
+          <label>
+            ذكّرني قبل
+            <select id="appt-remind" name="remind">
+              <option value="0">عند الموعد</option>
+              <option value="30">30 دقيقة</option>
+              <option value="60">ساعة</option>
+              <option value="1440" selected>يوم</option>
+              <option value="2880">يومين</option>
+              <option value="10080">أسبوع</option>
+            </select>
+          </label>
+          <label class="wide">
+            ملاحظة
+            <input id="appt-note" name="note" type="text" maxlength="200" />
+          </label>
+          <div class="form-actions wide">
+            <button type="submit">حفظ الموعد</button>
+          </div>
+        </form>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>المواعيد</h2>
+            <label class="check">
+              <input id="show-done" type="checkbox" />
+              إظهار المواعيد المنتهية
+            </label>
+          </div>
+          <ul id="appt-list" class="list"></ul>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        هذا منظم شخصي للملفات والمواعيد. لا يقدّم تشخيصاً ولا بديلاً عن الطبيب.
+        البيانات تُحفظ داخل متصفحك فقط، ولا تُرسل إلى أي خادم.
+      </p>
+    </footer>
+
+    <dialog id="viewer">
+      <div class="viewer-bar">
+        <strong id="viewer-title"></strong>
+        <button type="button" id="viewer-close" class="ghost">إغلاق</button>
+      </div>
+      <div id="viewer-body"></div>
+    </dialog>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script src="german.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
