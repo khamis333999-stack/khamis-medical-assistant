@@ -396,3 +396,24 @@ body.locked header, body.locked main, body.locked footer { visibility: hidden; }
   .top, main, footer { padding-right: 16px; padding-left: 16px; }
   #file-search { max-width: none; }
 }
+
+@media (max-width: 768px) and (min-width: 320px) {
+  .top { padding-top: max(16px, env(safe-area-inset-top)); }
+  .brand h1 { font-size: 1.25rem; }
+  .lang-btn, .tab, .ai-open, .quiet, .danger, .ghost, button[type="submit"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+  .item, .panel-head, .viewer-bar, .qr-card { flex-direction: column; align-items: stretch; }
+  .actions, .form-actions { flex-direction: column; }
+  .actions button, .form-actions button, .pager button { width: 100%; }
+  .table-wrap { overflow: visible; }
+  .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap th, .table-wrap td { display: block; width: 100%; }
+  .table-wrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table-wrap tr { margin: 0 0 10px; padding: 8px; background: var(--paper); border-radius: 12px; }
+  .table-wrap td, .table-wrap th { border: 0; text-align: start; padding: 6px 4px; }
+  dialog { width: calc(100vw - 16px); max-height: calc(100vh - 16px); margin: 8px auto; }
+  #toast { bottom: max(12px, env(safe-area-inset-bottom)); width: calc(100vw - 24px); }
+  .scan-grid { grid-template-columns: 1fr; }
+}

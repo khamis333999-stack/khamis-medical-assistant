@@ -2,7 +2,14 @@
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f6e6b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="خميس ميديكال" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
     <meta name="referrer" content="no-referrer" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.paypal.com https://www.paypalobjects.com; style-src 'self'; img-src 'self' data: blob: https://www.paypalobjects.com; connect-src 'self' https:; frame-src https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com; base-uri 'self'; form-action 'self'" />
     <title>خميس ميديكال أسستنت</title>
@@ -24,6 +31,7 @@
         <button type="button" class="lang-btn" data-lang="en">English</button>
         <button type="button" id="sound-enable" class="lang-btn">تفعيل الصوت</button>
         <button type="button" class="ai-open" data-view="assist">اقتراحات الذكاء الاصطناعي</button>
+        <button type="button" id="install-app" class="ai-open" hidden>أضف إلى الشاشة الرئيسية</button>
       </div>
       <div class="brand">
         <span class="mark" aria-hidden="true">+</span>
@@ -78,6 +86,29 @@
             </div>
           </form>
           <p id="home-doctor" class="hint">لم يُحفظ طبيب أسرة بعد.</p>
+          <h3 id="dentist-title">طبيب الأسنان</h3>
+          <form id="dentist-form" class="form-grid">
+            <label><span id="dentist-name-label">الاسم</span><input id="dentist-name" type="text" maxlength="80" /></label>
+            <label><span id="dentist-phone-label">الهاتف</span><input id="dentist-phone" type="tel" maxlength="40" /></label>
+            <label class="wide"><span id="dentist-address-label">العنوان</span><input id="dentist-address" type="text" maxlength="160" /></label>
+            <div class="form-actions wide">
+              <button type="submit" id="dentist-save">حفظ طبيب الأسنان</button>
+              <button type="button" id="dentist-delete">حذف</button>
+              <button type="button" id="dentist-maps">ابحث على خرائط Google</button>
+            </div>
+          </form>
+          <h3 id="specialist-form-title">أطباء مختصون</h3>
+          <form id="specialist-form" class="form-grid">
+            <label><span id="spec-name-label">الاسم</span><input id="spec-name" type="text" maxlength="80" /></label>
+            <label><span id="spec-specialty-label">التخصص</span><input id="spec-specialty" type="text" maxlength="80" /></label>
+            <label><span id="spec-phone-label">الهاتف</span><input id="spec-phone" type="tel" maxlength="40" /></label>
+            <label class="wide"><span id="spec-address-label">العنوان</span><input id="spec-address" type="text" maxlength="160" /></label>
+            <div class="form-actions wide">
+              <button type="submit" id="spec-save">إضافة طبيب</button>
+              <button type="button" id="spec-cancel" hidden>إلغاء</button>
+            </div>
+          </form>
+          <ul id="saved-specialists" class="list"></ul>
           <label class="wide"><span id="maps-key-label">مفتاح خرائط Google (تدخله أنت)</span><input id="maps-key" type="password" autocomplete="off" /></label>
           <p id="maps-hint" class="hint">لا يُطلب المفتاح هنا في المحادثة. الصقه من لوحة Google ثم ابحث. النتائج من Google فقط، وليست تحويلاً طبياً.</p>
           <h3 id="suggest-title">اقتراح اختصاص حسب الحالات</h3>

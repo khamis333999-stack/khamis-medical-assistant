@@ -23,6 +23,9 @@ let herbNotes = "";
 let bonusEntries = [];
 let hausarzt = { name: "", place: "" };
 let mapsKey = "";
+let dentist = { name: "", phone: "", address: "" };
+let specialistList = [];
+let editingSpecialistId = "";
 let aokPhone = "";
 let scans = [];
 let patientQuery = "";
@@ -613,11 +616,11 @@ const LOCK_TEXT = {
 };
 
 const MAP_TEXT = {
-  ar: { title: "طبيب الأسرة", name: "الاسم", place: "مكان العيادة", save: "حفظ طبيب الأسرة", find: "ابحث عن اختصاصيين قريبين", key: "مفتاح خرائط Google (تدخله أنت)", hint: "لا يُطلب المفتاح في المحادثة. الصقه من لوحة Google. النتائج من Google فقط، وليست تحويلاً طبياً.", suggest: "اقتراح اختصاص حسب الحالات", none: "لا حالات محفوظة بعد من الخطوة الثانية.", nokey: "الصق مفتاح Google أولاً.", saved: "حُفظ طبيب الأسرة", distance: "كم تقريباً", nophone: "لا هاتف في نتيجة Google", ask: "هذا اقتراح للمناقشة مع طبيبك، وليس تحويلاً." },
-  de: { title: "Hausarzt", name: "Name", place: "Praxisort", save: "Hausarzt speichern", find: "Fachärzte in der Nähe", key: "Google-Maps-Schlüssel (von Ihnen)", hint: "Der Schlüssel wird hier nicht abgefragt. Ergebnisse kommen nur von Google und sind keine Überweisung.", suggest: "Fachvorschlag nach den Angaben", none: "Noch keine Erkrankungen aus Schritt zwei.", nokey: "Zuerst den Google-Schlüssel einfügen.", saved: "Hausarzt gespeichert", distance: "km ungefähr", nophone: "Keine Telefonnummer von Google", ask: "Nur ein Gesprächsvorschlag für Ihre Ärztin oder Ihren Arzt." },
-  en: { title: "Family doctor", name: "Name", place: "Clinic place", save: "Save family doctor", find: "Find nearby specialists", key: "Google Maps key (you enter it)", hint: "The key is not requested in chat. Results come only from Google and are not a referral.", suggest: "Specialty suggestion from conditions", none: "No conditions saved from step two yet.", nokey: "Paste a Google key first.", saved: "Family doctor saved", distance: "km approx.", nophone: "No phone number from Google", ask: "This is something to discuss with your doctor, not a referral." },
-  uk: { title: "Сімейний лікар", name: "Ім'я", place: "Місце практики", save: "Зберегти лікаря", find: "Знайти фахівців поруч", key: "Ключ Google Maps (вводите ви)", hint: "Ключ у розмові не питаємо. Результати лише від Google і це не направлення.", suggest: "Пропозиція фахівця за станами", none: "Ще немає станів із другого кроку.", nokey: "Спочатку вставте ключ Google.", saved: "Лікаря збережено", distance: "км приблизно", nophone: "Google не дав телефон", ask: "Це тема для лікаря, а не направлення." },
-  tr: { title: "Aile hekimi", name: "Ad", place: "Muayene yeri", save: "Aile hekimini kaydet", find: "Yakındaki uzmanları bul", key: "Google Haritalar anahtarı (siz girersiniz)", hint: "Anahtar sohbette istenmez. Sonuçlar yalnızca Google'dan gelir ve sevk değildir.", suggest: "Duruma göre uzman önerisi", none: "İkinci adımdan kayıtlı durum yok.", nokey: "Önce Google anahtarını yapıştırın.", saved: "Aile hekimi kaydedildi", distance: "km yaklaşık", nophone: "Google telefon vermedi", ask: "Bu bir sevk değil, doktorunuzla konuşulacak bir öneridir." },
+  ar: { title: "طبيب الأسرة", name: "الاسم", place: "مكان العيادة", save: "حفظ طبيب الأسرة", find: "ابحث عن اختصاصيين قريبين", key: "مفتاح خرائط Google (تدخله أنت)", hint: "لا يُطلب المفتاح في المحادثة. الصقه من لوحة Google. النتائج من Google فقط، وليست تحويلاً طبياً.", suggest: "اقتراح اختصاص حسب الحالات", none: "لا حالات محفوظة بعد من الخطوة الثانية.", nokey: "الصق مفتاح Google أولاً.", saved: "حُفظ طبيب الأسرة", distance: "كم تقريباً", nophone: "لا هاتف في نتيجة Google", ask: "هذا اقتراح للمناقشة مع طبيبك، وليس تحويلاً.", emptyDoctor: "لم يُحفظ طبيب أسرة بعد.", family: "طبيب الأسرة", dentistTitle: "طبيب الأسنان", phone: "الهاتف", address: "العنوان", dentistSave: "حفظ طبيب الأسنان", dentistDelete: "حذف طبيب الأسنان", specTitle: "أطباء مختصون", specialty: "التخصص", addDoctor: "إضافة طبيب", updateDoctor: "حفظ التعديل", cancel: "إلغاء", edit: "تعديل", remove: "حذف", maps: "ابحث على خرائط Google", savedDentist: "حُفظ طبيب الأسنان", savedSpec: "حُفظت قائمة الأطباء", emptySpec: "لا أطباء مختصين مضافين.", needName: "اكتب الاسم أولاً." },
+  de: { title: "Hausarzt", name: "Name", place: "Praxisort", save: "Hausarzt speichern", find: "Fachärzte in der Nähe", key: "Google-Maps-Schlüssel (von Ihnen)", hint: "Der Schlüssel wird hier nicht abgefragt. Ergebnisse kommen nur von Google und sind keine Überweisung.", suggest: "Fachvorschlag nach den Angaben", none: "Noch keine Erkrankungen aus Schritt zwei.", nokey: "Zuerst den Google-Schlüssel einfügen.", saved: "Hausarzt gespeichert", distance: "km ungefähr", nophone: "Keine Telefonnummer von Google", ask: "Nur ein Gesprächsvorschlag für Ihre Ärztin oder Ihren Arzt.", emptyDoctor: "Noch kein Hausarzt gespeichert.", family: "Hausarzt", dentistTitle: "Zahnarzt", phone: "Telefon", address: "Adresse", dentistSave: "Zahnarzt speichern", dentistDelete: "Zahnarzt löschen", specTitle: "Fachärzte", specialty: "Fachgebiet", addDoctor: "Arzt hinzufügen", updateDoctor: "Änderung speichern", cancel: "Abbrechen", edit: "Bearbeiten", remove: "Löschen", maps: "Auf Google Maps suchen", savedDentist: "Zahnarzt gespeichert", savedSpec: "Ärzte gespeichert", emptySpec: "Noch keine Fachärzte.", needName: "Zuerst den Namen eingeben." },
+  en: { title: "Family doctor", name: "Name", place: "Clinic place", save: "Save family doctor", find: "Find nearby specialists", key: "Google Maps key (you enter it)", hint: "The key is not requested in chat. Results come only from Google and are not a referral.", suggest: "Specialty suggestion from conditions", none: "No conditions saved from step two yet.", nokey: "Paste a Google key first.", saved: "Family doctor saved", distance: "km approx.", nophone: "No phone number from Google", ask: "This is something to discuss with your doctor, not a referral.", emptyDoctor: "No family doctor saved yet.", family: "Family doctor", dentistTitle: "Dentist", phone: "Phone", address: "Address", dentistSave: "Save dentist", dentistDelete: "Delete dentist", specTitle: "Specialists", specialty: "Specialty", addDoctor: "Add doctor", updateDoctor: "Save changes", cancel: "Cancel", edit: "Edit", remove: "Delete", maps: "Search on Google Maps", savedDentist: "Dentist saved", savedSpec: "Doctor list saved", emptySpec: "No specialists added.", needName: "Enter a name first." },
+  uk: { title: "Сімейний лікар", name: "Ім'я", place: "Місце практики", save: "Зберегти лікаря", find: "Знайти фахівців поруч", key: "Ключ Google Maps (вводите ви)", hint: "Ключ у розмові не питаємо. Результати лише від Google і це не направлення.", suggest: "Пропозиція фахівця за станами", none: "Ще немає станів із другого кроку.", nokey: "Спочатку вставте ключ Google.", saved: "Лікаря збережено", distance: "км приблизно", nophone: "Google не дав телефон", ask: "Це тема для лікаря, а не направлення.", emptyDoctor: "Сімейного лікаря ще не збережено.", family: "Сімейний лікар", dentistTitle: "Стоматолог", phone: "Телефон", address: "Адреса", dentistSave: "Зберегти стоматолога", dentistDelete: "Видалити стоматолога", specTitle: "Фахівці", specialty: "Спеціальність", addDoctor: "Додати лікаря", updateDoctor: "Зберегти зміни", cancel: "Скасувати", edit: "Змінити", remove: "Видалити", maps: "Шукати в Google Maps", savedDentist: "Стоматолога збережено", savedSpec: "Список лікарів збережено", emptySpec: "Фахівців ще немає.", needName: "Спочатку введіть ім'я." },
+  tr: { title: "Aile hekimi", name: "Ad", place: "Muayene yeri", save: "Aile hekimini kaydet", find: "Yakındaki uzmanları bul", key: "Google Haritalar anahtarı (siz girersiniz)", hint: "Anahtar sohbette istenmez. Sonuçlar yalnızca Google'dan gelir ve sevk değildir.", suggest: "Duruma göre uzman önerisi", none: "İkinci adımdan kayıtlı durum yok.", nokey: "Önce Google anahtarını yapıştırın.", saved: "Aile hekimi kaydedildi", distance: "km yaklaşık", nophone: "Google telefon vermedi", ask: "Bu bir sevk değil, doktorunuzla konuşulacak bir öneridir.", emptyDoctor: "Aile hekimi henüz kaydedilmedi.", family: "Aile hekimi", dentistTitle: "Diş hekimi", phone: "Telefon", address: "Adres", dentistSave: "Diş hekimini kaydet", dentistDelete: "Diş hekimini sil", specTitle: "Uzmanlar", specialty: "Uzmanlık", addDoctor: "Hekim ekle", updateDoctor: "Değişikliği kaydet", cancel: "Vazgeç", edit: "Düzenle", remove: "Sil", maps: "Google Haritalar'da ara", savedDentist: "Diş hekimi kaydedildi", savedSpec: "Hekim listesi kaydedildi", emptySpec: "Eklenmiş uzman yok.", needName: "Önce adı yazın." },
 };
 
 function mapText() {
@@ -635,6 +638,36 @@ function paintMaps(code) {
   if ($("maps-key-label")) $("maps-key-label").textContent = text.key;
   if ($("maps-hint")) $("maps-hint").textContent = text.hint;
   if ($("suggest-title")) $("suggest-title").textContent = text.suggest;
+  if ($("dentist-title")) $("dentist-title").textContent = text.dentistTitle;
+  if ($("dentist-name-label")) $("dentist-name-label").textContent = text.name;
+  if ($("dentist-phone-label")) $("dentist-phone-label").textContent = text.phone;
+  if ($("dentist-address-label")) $("dentist-address-label").textContent = text.address;
+  if ($("dentist-save")) $("dentist-save").textContent = text.dentistSave;
+  if ($("dentist-delete")) $("dentist-delete").textContent = text.dentistDelete;
+  if ($("dentist-maps")) $("dentist-maps").textContent = text.maps;
+  if ($("specialist-form-title")) $("specialist-form-title").textContent = text.specTitle;
+  if ($("spec-name-label")) $("spec-name-label").textContent = text.name;
+  if ($("spec-specialty-label")) $("spec-specialty-label").textContent = text.specialty;
+  if ($("spec-phone-label")) $("spec-phone-label").textContent = text.phone;
+  if ($("spec-address-label")) $("spec-address-label").textContent = text.address;
+  if ($("spec-save")) $("spec-save").textContent = editingSpecialistId ? text.updateDoctor : text.addDoctor;
+  if ($("spec-cancel")) $("spec-cancel").textContent = text.cancel;
+  renderSavedDoctors();
+}
+
+function renderSavedDoctors() {
+  const list = $("saved-specialists");
+  if (!list) return;
+  const text = mapText();
+  list.innerHTML = specialistList.length
+    ? specialistList.map((item) => `<li><div class="item"><div><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.specialty || "")}</p><p>${escapeHtml(item.phone || text.nophone)}</p><p>${escapeHtml(item.address || "")}</p></div><div class="actions"><button type="button" class="quiet" data-edit-spec="${escapeHtml(item.id)}">${escapeHtml(text.edit)}</button><button type="button" class="danger" data-delete-spec="${escapeHtml(item.id)}">${escapeHtml(text.remove)}</button><button type="button" class="quiet" data-map-spec="${escapeHtml(item.id)}">${escapeHtml(text.maps)}</button></div></div></li>`).join("")
+    : emptyItem(text.emptySpec);
+}
+
+function openDoctorMap(query) {
+  const text = query.trim();
+  if (!text) return;
+  window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
 }
 
 function paintLock(code) {
@@ -873,6 +906,8 @@ async function refresh() {
   profile = { birthDate: "", sex: "any", ...(settings.find((item) => item.id === "profile") || {}) };
   hausarzt = { name: "", place: "", ...(settings.find((item) => item.id === "hausarzt") || {}) };
   mapsKey = (settings.find((item) => item.id === "maps") || {}).apiKey || "";
+  dentist = { name: "", phone: "", address: "", ...(settings.find((item) => item.id === "dentist") || {}) };
+  specialistList = (settings.find((item) => item.id === "specialists") || {}).list || [];
   bonusEntries = (settings.find((item) => item.id === "bonus") || {}).entries || [];
   herbNotes = (settings.find((item) => item.id === "herbs") || {}).note || "";
   aokPhone = (settings.find((item) => item.id === "hotline") || {}).phone || "";
@@ -1355,6 +1390,77 @@ function bind() {
     if (hausarzt.name) await findSpecialists();
   });
   $("find-specialists").addEventListener("click", () => findSpecialists());
+  if ($("dentist-form")) {
+    $("dentist-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      dentist = { id: "dentist", name: $("dentist-name").value.trim(), phone: $("dentist-phone").value.trim(), address: $("dentist-address").value.trim() };
+      if (!dentist.name) return toast(mapText().needName);
+      await put("settings", dentist);
+      toast(mapText().savedDentist);
+    });
+    $("dentist-delete").addEventListener("click", async () => {
+      dentist = { id: "dentist", name: "", phone: "", address: "" };
+      await put("settings", dentist);
+      $("dentist-name").value = "";
+      $("dentist-phone").value = "";
+      $("dentist-address").value = "";
+      toast(mapText().dentistDelete);
+    });
+    $("dentist-maps").addEventListener("click", () => openDoctorMap(`${$("dentist-name").value} ${$("dentist-address").value} Zahnarzt`));
+  }
+  if ($("specialist-form")) {
+    $("specialist-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const row = {
+        id: editingSpecialistId || uid(),
+        name: $("spec-name").value.trim(),
+        specialty: $("spec-specialty").value.trim(),
+        phone: $("spec-phone").value.trim(),
+        address: $("spec-address").value.trim(),
+      };
+      if (!row.name) return toast(mapText().needName);
+      specialistList = editingSpecialistId
+        ? specialistList.map((item) => item.id === editingSpecialistId ? row : item)
+        : specialistList.concat(row);
+      editingSpecialistId = "";
+      await put("settings", { id: "specialists", list: specialistList });
+      event.target.reset();
+      if ($("spec-cancel")) $("spec-cancel").hidden = true;
+      toast(mapText().savedSpec);
+      renderSavedDoctors();
+    });
+    $("spec-cancel").addEventListener("click", () => {
+      editingSpecialistId = "";
+      $("specialist-form").reset();
+      $("spec-cancel").hidden = true;
+      if ($("spec-save")) $("spec-save").textContent = mapText().addDoctor;
+    });
+    $("saved-specialists").addEventListener("click", async (event) => {
+      const edit = event.target.closest("[data-edit-spec]");
+      const remove = event.target.closest("[data-delete-spec]");
+      const map = event.target.closest("[data-map-spec]");
+      if (edit) {
+        const item = specialistList.find((row) => row.id === edit.dataset.editSpec);
+        if (!item) return;
+        editingSpecialistId = item.id;
+        $("spec-name").value = item.name || "";
+        $("spec-specialty").value = item.specialty || "";
+        $("spec-phone").value = item.phone || "";
+        $("spec-address").value = item.address || "";
+        $("spec-cancel").hidden = false;
+        $("spec-save").textContent = mapText().updateDoctor;
+      }
+      if (remove) {
+        specialistList = specialistList.filter((row) => row.id !== remove.dataset.deleteSpec);
+        await put("settings", { id: "specialists", list: specialistList });
+        renderSavedDoctors();
+      }
+      if (map) {
+        const item = specialistList.find((row) => row.id === map.dataset.mapSpec);
+        if (item) openDoctorMap(`${item.name} ${item.specialty} ${item.address}`);
+      }
+    });
+  }
   $("bonus-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     bonusEntries.push({ title: $("bonus-title").value.trim(), points: Number($("bonus-points").value), date: todayValue() });
@@ -1821,6 +1927,9 @@ function renderHomeDoctor() {
   if (document.activeElement !== $("hausarzt-name")) $("hausarzt-name").value = hausarzt.name || "";
   if (document.activeElement !== $("hausarzt-place")) $("hausarzt-place").value = hausarzt.place || "";
   if ($("maps-key") && document.activeElement !== $("maps-key")) $("maps-key").value = mapsKey || "";
+  if ($("dentist-name") && document.activeElement !== $("dentist-name")) $("dentist-name").value = dentist.name || "";
+  if ($("dentist-phone") && document.activeElement !== $("dentist-phone")) $("dentist-phone").value = dentist.phone || "";
+  if ($("dentist-address") && document.activeElement !== $("dentist-address")) $("dentist-address").value = dentist.address || "";
   renderSpecialtySuggestions();
   if (document.activeElement !== $("aok-phone")) $("aok-phone").value = aokPhone || "";
   if (document.activeElement !== $("herb-note")) $("herb-note").value = herbNotes || "";
@@ -2017,7 +2126,7 @@ async function findSpecialists() {
   }
 }
 
-function openMaps(specialtyId) {
+async function openMaps(specialtyId) {
   const item = specialtyById(specialtyId);
   const query = item ? item.de : specialtyId;
   const city = $("map-city").value.trim();
@@ -2052,6 +2161,7 @@ async function main() {
   const legacy = settings.find((item) => item.id === "account");
   lockMode = accountList.length || legacy ? "enter" : "create";
   applyLanguage(localStorage.getItem("khamis-ui-lang") || "ar");
+  armInstall();
   ["pointerdown", "keydown"].forEach((type) => document.addEventListener(type, () => {
     if (!document.body.classList.contains("locked")) armIdle();
   }));
@@ -2152,6 +2262,37 @@ async function main() {
 }
 
 let activeAccountId = "";
+let installPrompt = null;
+
+function armInstall() {
+  const button = $("install-app");
+  if (!button) return;
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  if (standalone) {
+    button.hidden = true;
+    return;
+  }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (ios) button.hidden = false;
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    installPrompt = event;
+    button.hidden = false;
+  });
+  button.addEventListener("click", async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+      button.hidden = true;
+      return;
+    }
+    toast("من زر المشاركة في المتصفح اختر إضافة إلى الشاشة الرئيسية");
+  });
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./service-worker.js").catch((error) => console.error(error));
+  }
+}
 
 async function openApp() {
   document.body.classList.remove("locked");
