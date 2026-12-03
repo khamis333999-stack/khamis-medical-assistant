@@ -243,6 +243,93 @@ async function touchPatient(name, delta) {
   return row;
 }
 
+function isUploadImage(blob) {
+  return /^image\/(jpeg|png)$/.test(blob.type) || /\.(jpe?g|png)$/i.test(blob.name || "");
+}
+
+function isUploadDocument(blob) {
+  return /pdf|text|csv|xml/.test(blob.type) || /\.(pdf|txt|csv|xml|html?|md)$/i.test(blob.name || "");
+}
+
+async function storeUpload(blob) {
+  const today = $("file-date")?.value || todayValue();
+  const language = $("file-lang")?.value || "ar";
+  if (isUploadImage(blob)) {
+    await saveFileRecord({
+      id: uid(),
+      name: blob.name || "xray.jpg",
+      mime: blob.type || "image/jpeg",
+      blob,
+      category: "أشعة",
+      date: today,
+      note: "صورة أشعة",
+      addedAt: Date.now(),
+      text: "",
+      language,
+      parsed: { kind: "أشعة" },
+    });
+    await put("scans", {
+      id: uid(),
+      name: blob.name || "xray.jpg",
+      mime: blob.type || "image/jpeg",
+      blob,
+      date: today,
+      note: "من منطقة الرفع",
+    });
+    return true;
+  }
+  if (!isUploadDocument(blob)) return false;
+  const read = await readMedicalFile(blob, language);
+  await saveFileRecord({
+    id: uid(),
+    name: blob.name,
+    mime: blob.type || "application/octet-stream",
+    blob,
+    category: read.parsed?.kind || $("file-category")?.value || "تقرير",
+    date: read.parsed?.docDate || today,
+    note: $("file-note")?.value.trim() || "",
+    addedAt: Date.now(),
+    text: read.text,
+    german: read.german,
+    language: read.language,
+    parsed: read.parsed,
+  });
+  return true;
+}
+
+async function storeUploads(list) {
+  let saved = 0;
+  let skipped = 0;
+  for (const blob of list) {
+    if (await storeUpload(blob)) saved += 1;
+    else skipped += 1;
+  }
+  if (saved) {
+    notify(saved === 1 ? "حُفظ الملف على هذا الجهاز" : `حُفظ ${saved} ملفات على هذا الجهاز`, "save");
+    await refresh();
+  }
+  if (skipped) toast("يُقبل PDF والنص وصور JPG أو PNG فقط");
+}
+
+let uploadPreviewUrls = [];
+
+function renderUploadPreview() {
+  const node = $("upload-preview");
+  if (!node) return;
+  uploadPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+  uploadPreviewUrls = [];
+  node.replaceChildren();
+  for (const scan of [...scans].slice(-4)) {
+    if (!scan?.blob) continue;
+    const url = URL.createObjectURL(scan.blob);
+    uploadPreviewUrls.push(url);
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = scan.name || "أشعة";
+    node.append(img);
+  }
+}
+
 async function saveFileRecord(file) {
   await put("files", file);
   await put("fileIndex", fileIndexFrom(file));
@@ -445,7 +532,55 @@ function toast(message) {
   node.textContent = message;
   node.classList.add("show");
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => node.classList.remove("show"), 2400);
+  toast._t = setTimeout(() => node.classList.remove("show"), 3200);
+}
+
+let audioCtx = null;
+
+function audioContext() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) audioCtx = new Ctx();
+  return audioCtx;
+}
+
+async function enableSound() {
+  const ctx = audioContext();
+  const button = $("sound-enable");
+  if (!ctx) {
+    if (button) button.hidden = true;
+    return false;
+  }
+  if (ctx.state === "suspended") await ctx.resume();
+  const ready = ctx.state === "running";
+  if (button) button.hidden = ready;
+  return ready;
+}
+
+function chime(kind) {
+  const ctx = audioContext();
+  if (!ctx || ctx.state !== "running") return;
+  const now = ctx.currentTime;
+  const notes = kind === "save" ? [523.25, 659.25, 783.99] : [659.25, 783.99, 1046.5];
+  notes.forEach((freq, index) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const start = now + index * 0.11;
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.07, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + 0.3);
+  });
+}
+
+function notify(message, kind) {
+  toast(message);
+  chime(kind);
 }
 
 function formatWhen(value) {
@@ -465,6 +600,22 @@ function formatDay(value) {
 
 function emptyItem(text) {
   return `<li class="empty">${text}</li>`;
+}
+
+function applyLanguage(code) {
+  const names = { ar: "العربية", de: "الألمانية", uk: "الأوكرانية", tr: "التركية", en: "الإنجليزية" };
+  if (!names[code]) return;
+  document.documentElement.lang = code === "en" ? "en" : code;
+  document.querySelectorAll(".lang-btn").forEach((button) => {
+    button.classList.toggle("active", button.dataset.lang === code);
+  });
+  if ($("file-lang")) $("file-lang").value = code;
+  if ($("specialty-lang")) {
+    $("specialty-lang").value = code;
+    $("specialty-lang").dispatchEvent(new Event("change"));
+  }
+  if ($("translate-lang")) $("translate-lang").value = code;
+  toast(`اللغة: ${names[code]}`);
 }
 
 function showView(name) {
@@ -603,6 +754,7 @@ function render() {
   renderSpecialties();
   renderScans();
   renderHomeDoctor();
+  renderUploadPreview();
   if (typeof renderBilling === "function") renderBilling();
   syncProfileForm();
   fireDueReminders();
@@ -615,15 +767,17 @@ function reminderDue(appt) {
 }
 
 async function maybeNotify(due) {
-  if (!("Notification" in window) || Notification.permission !== "granted") return;
   for (const appt of due) {
     const stamp = `${appt.when}|${appt.remind}`;
     if (appt.notifiedFor === stamp) continue;
     appt.notifiedFor = stamp;
-    new Notification(`تذكير: ${appt.title}`, {
-      body: `${formatWhen(appt.when)}${appt.place ? " · " + appt.place : ""}`,
-      lang: "ar",
-    });
+    notify(`تذكير: ${appt.title}`, "remind");
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification(`تذكير: ${appt.title}`, {
+        body: `${formatWhen(appt.when)}${appt.place ? " · " + appt.place : ""}`,
+        lang: "ar",
+      });
+    }
     await put("appointments", appt);
   }
 }
@@ -860,7 +1014,7 @@ function bind() {
     $("file-date").value = todayValue();
     $("file-readout").hidden = true;
     $("file-readout").replaceChildren();
-    toast(read.parsed?.matched ? "حُفظ الملف والنص المستخرج على هذا الجهاز" : "حُفظ الملف على هذا الجهاز");
+    notify(read.parsed?.matched ? "حُفظ الملف والنص المستخرج على هذا الجهاز" : "حُفظ الملف على هذا الجهاز", "save");
     await refresh();
   });
 
@@ -988,6 +1142,34 @@ function bind() {
   $("ai-diseases").addEventListener("click", () => runAssist("diseases"));
   $("ai-drug-compare").addEventListener("click", () => runAssist("drugs"));
   $("ai-classes").addEventListener("click", () => runAssist("classes"));
+  $("ai-compare").addEventListener("click", async () => {
+    const recent = await sliceStore("fileIndex", { index: "addedAt", direction: "prev", offset: 0, limit: 8 });
+    const docs = [];
+    for (const row of recent.rows) {
+      if (docs.length === 2) break;
+      const file = await loadFile(row.id);
+      if (file?.text || file?.parsed?.diagnosis || file?.parsed?.patient) docs.push(file);
+    }
+    let text = "يلزم تقريران فيهما نص مستخرج للمقارنة.";
+    if (docs.length === 2) {
+      const rows = compareReports(docs[0], docs[1]);
+      text = rows.map((row) => `${row.label}\nإضافة: ${row.added.join(" · ") || "لا إضافة"}\nحذف: ${row.removed.join(" · ") || "لا حذف"}`).join("\n\n");
+    }
+    const pictures = [...scans].slice(-2);
+    const imageNote = pictures.length
+      ? `\n\nصور أشعة للعرض فقط: ${pictures.map((item) => item.name || item.date).join(" · ")}. هذه مقارنة بصرية، والمتصفح لا يقرأ الأشعة تشخيصياً.`
+      : "\n\nلا توجد صورة أشعة محفوظة بعد.";
+    $("ai-output").textContent = `${text}${imageNote}`;
+    const box = $("ai-images");
+    box.replaceChildren();
+    for (const scan of pictures) {
+      if (!scan?.blob) continue;
+      const img = document.createElement("img");
+      img.src = URL.createObjectURL(scan.blob);
+      img.alt = scan.name || "أشعة";
+      box.append(img);
+    }
+  });
 
   let listTimer = 0;
   const queueLists = (reset) => {
@@ -1122,6 +1304,33 @@ function bind() {
       ? "احفظ صورتين على الأقل من تاريخين مختلفين للمقارنة."
       : `مقارنة بصرية بين ${dates[0]} و${dates[dates.length - 1]}. المتصفح لا يقرأ الأشعة ولا يصف فرقاً طبياً. أي اختلاف يقرره طبيب الأشعة.`;
   });
+  document.querySelectorAll(".lang-btn[data-lang]").forEach((button) => {
+    button.addEventListener("click", () => applyLanguage(button.dataset.lang));
+  });
+  $("sound-enable").addEventListener("click", async () => {
+    const ready = await enableSound();
+    if (ready) chime("save");
+    else toast("المتصفح منع الصوت. اضغط تفعيل الصوت مرة أخرى.");
+  });
+  const zone = $("upload-zone");
+  const uploadInput = $("upload-input");
+  const takeUploads = async (fileList) => {
+    const files = [...fileList];
+    uploadInput.value = "";
+    if (!files.length) return;
+    await storeUploads(files);
+  };
+  uploadInput.addEventListener("change", () => takeUploads(uploadInput.files));
+  zone.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    zone.classList.add("drag");
+  });
+  zone.addEventListener("dragleave", () => zone.classList.remove("drag"));
+  zone.addEventListener("drop", (event) => {
+    event.preventDefault();
+    zone.classList.remove("drag");
+    takeUploads(event.dataTransfer.files);
+  });
   $("show-done").addEventListener("change", render);
   $("viewer-close").addEventListener("click", () => $("viewer").close());
   $("enable-notify").addEventListener("click", async () => {
@@ -1203,10 +1412,9 @@ function fireDueReminders() {
     if (Number.isNaN(when) || when > now || item.notifiedFor === item.when) continue;
     item.notifiedFor = item.when;
     const body = `${item.title} · ${formatWhen(item.when)}`;
+    notify(`تذكير: ${item.title}`, "remind");
     if ("Notification" in window && Notification.permission === "granted") {
       new Notification("تذكير طبي", { body, lang: "ar" });
-    } else {
-      toast(`تذكير: ${item.title}`);
     }
     put("reminders", item);
   }

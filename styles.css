@@ -59,6 +59,70 @@ button, input, select { font: inherit; color: inherit; }
   flex-wrap: wrap;
 }
 
+.lang-bar {
+  order: -1;
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px;
+  background: white;
+  border: 2px solid var(--teal);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.lang-label {
+  font-weight: 800;
+  color: var(--teal-dark);
+  padding: 0 8px;
+  font-size: 1.05rem;
+}
+.lang-btn {
+  border: 1px solid var(--line);
+  background: #f3f6f5;
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lang-btn.active {
+  background: var(--teal);
+  color: white;
+  border-color: var(--teal);
+}
+.ai-open {
+  margin-inline-start: auto;
+  border: 0;
+  background: var(--teal);
+  color: white;
+  border-radius: 999px;
+  padding: 12px 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.upload-zone {
+  padding: 22px;
+  border: 3px dashed var(--teal);
+  border-radius: 20px;
+  background: #e7f6f3;
+  text-align: center;
+}
+.upload-zone.drag { background: #d3efe9; }
+.upload-zone h2 { margin: 0 0 8px; color: #1a4f4c; }
+.upload-zone p { margin: 0 0 12px; color: #3d6b66; }
+.upload-zone input { margin: 0 auto; }
+.lock-lang {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  border: 2px solid var(--teal);
+  border-radius: 14px;
+  background: #e7f6f3;
+}
+
 .brand { display: flex; gap: 14px; align-items: center; }
 .brand h1 { margin: 0; font-size: 1.7rem; letter-spacing: 0; }
 .brand p { margin: 4px 0 0; color: var(--muted); }
@@ -269,10 +333,15 @@ dialog::backdrop { background: rgba(18, 28, 27, 0.45); }
   bottom: 18px;
   left: 50%;
   transform: translateX(-50%) translateY(20px);
-  background: var(--ink);
-  color: white;
-  padding: 10px 16px;
-  border-radius: 999px;
+  background: #e7f6f3;
+  color: #1a4f4c;
+  border: 2px solid #0f6e6b;
+  box-shadow: 0 10px 24px rgba(15, 110, 107, 0.18);
+  padding: 12px 18px;
+  border-radius: 16px;
+  font-weight: 700;
+  max-width: min(520px, calc(100vw - 32px));
+  z-index: 30;
   opacity: 0;
   pointer-events: none;
   transition: 0.2s ease;
