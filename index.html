@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https:; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.paypal.com https://www.paypalobjects.com; style-src 'self'; img-src 'self' data: blob: https://www.paypalobjects.com; connect-src 'self' https:; frame-src https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com; base-uri 'self'; form-action 'self'" />
     <title>خميس ميديكال أسستنت</title>
     <meta
       name="description"
@@ -36,6 +36,7 @@
         <button type="button" class="tab" data-view="herbs">نباتات</button>
         <button type="button" class="tab" data-view="specialties">الاختصاصات</button>
         <button type="button" class="tab" data-view="scans">مقارنة الأشعة</button>
+        <button type="button" class="tab" data-view="billing">الاشتراك</button>
       </nav>
     </header>
 
@@ -49,6 +50,7 @@
           </div>
           <img class="hero-art" src="cover-banner.jpg" width="1200" height="400" alt="غلاف خميس ميديكال أسستنت" />
         </section>
+        <p id="trial-banner" class="trial-banner" hidden></p>
         <div class="panel">
           <div class="panel-head"><h2>طبيب الأسرة</h2></div>
           <form id="hausarzt-form" class="form-grid">
@@ -428,6 +430,55 @@
         </div>
       </section>
 
+      <section id="view-billing" class="view" hidden>
+        <p id="billing-banner" class="trial-banner"></p>
+        <div class="plans">
+          <article class="card plan">
+            <h2>تجربة</h2>
+            <p class="price">0 € <small>للشهر الأول</small></p>
+            <p>كل الأقسام الحالية تعمل خلال التجربة وبعدها. لا يُقفل أي ملف محلي.</p>
+          </article>
+          <article class="card plan">
+            <h2>فردي</h2>
+            <p class="price">9 € <small>شهرياً بعد التجربة</small></p>
+            <p>لشخص واحد. الدفع يتكرر فقط بعد إنشاء خطة في PayPal ولصق معرّفها.</p>
+            <div id="paypal-basic" class="paypal-slot"></div>
+          </article>
+          <article class="card plan">
+            <h2>عائلي</h2>
+            <p class="price">19 € <small>شهرياً بعد التجربة</small></p>
+            <p>لعدة أفراد على هذا الجهاز. نفس شرط خطة PayPal.</p>
+            <div id="paypal-family" class="paypal-slot"></div>
+          </article>
+          <article class="card plan">
+            <h2>عيادة</h2>
+            <p class="price">49 € <small>شهرياً بعد التجربة</small></p>
+            <p>للاستخدام في عيادة. السعر ظاهر هنا، والتحصيل يتم داخل PayPal.</p>
+            <div id="paypal-clinic" class="paypal-slot"></div>
+          </article>
+        </div>
+        <section class="card">
+          <h2>تبرع</h2>
+          <p class="hint">مبالغ ثابتة. لا يُطلب رقم حساب بنكي في هذه الصفحة.</p>
+          <div class="plans">
+            <div><p class="price">5 €</p><div id="paypal-donate-5" class="paypal-slot"></div></div>
+            <div><p class="price">10 €</p><div id="paypal-donate-10" class="paypal-slot"></div></div>
+            <div><p class="price">25 €</p><div id="paypal-donate-25" class="paypal-slot"></div></div>
+          </div>
+        </section>
+        <form id="billing-form" class="card form-grid">
+          <h2>ربط PayPal</h2>
+          <p class="hint wide">الصق Client ID العام من لوحة مطوري PayPal. اربط حسابك البنكي هناك، لا هنا. قفل الاشتراك اختياري ويكتفي بإظهار تنبيه.</p>
+          <label class="wide">PayPal Client ID<input id="paypal-client" type="text" maxlength="120" autocomplete="off" placeholder="من developer.paypal.com" /></label>
+          <label>خطة الفردي<input id="paypal-plan-basic" type="text" maxlength="40" placeholder="P-..." /></label>
+          <label>خطة العائلي<input id="paypal-plan-family" type="text" maxlength="40" placeholder="P-..." /></label>
+          <label>خطة العيادة<input id="paypal-plan-clinic" type="text" maxlength="40" placeholder="P-..." /></label>
+          <label class="check wide"><input id="billing-gate" type="checkbox" /> إظهار تنبيه بعد انتهاء الشهر المجاني</label>
+          <div class="form-actions wide"><button type="submit">حفظ إعداد PayPal</button></div>
+          <p id="billing-status" class="hint wide"></p>
+        </form>
+      </section>
+
       <section id="view-scans" class="view" hidden>
         <form id="scan-form" class="card form-grid">
           <h2>صور أشعة للمقارنة</h2>
@@ -477,6 +528,7 @@
     <script src="german.js"></script>
     <script src="screenings.js"></script>
     <script src="extras.js"></script>
+    <script src="billing.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
     <script src="app.js"></script>
   </body>

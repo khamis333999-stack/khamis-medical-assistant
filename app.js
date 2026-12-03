@@ -267,6 +267,7 @@ function render() {
   renderSpecialties();
   renderScans();
   renderHomeDoctor();
+  if (typeof renderBilling === "function") renderBilling();
   syncProfileForm();
   fireDueReminders();
 }
