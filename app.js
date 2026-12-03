@@ -616,11 +616,11 @@ const LOCK_TEXT = {
 };
 
 const MAP_TEXT = {
-  ar: { title: "طبيب الأسرة", name: "الاسم", place: "مكان العيادة", save: "حفظ طبيب الأسرة", find: "ابحث عن اختصاصيين قريبين", key: "مفتاح خرائط Google (تدخله أنت)", hint: "لا يُطلب المفتاح في المحادثة. الصقه من لوحة Google. النتائج من Google فقط، وليست تحويلاً طبياً.", suggest: "اقتراح اختصاص حسب الحالات", none: "لا حالات محفوظة بعد من الخطوة الثانية.", nokey: "الصق مفتاح Google أولاً.", saved: "حُفظ طبيب الأسرة", distance: "كم تقريباً", nophone: "لا هاتف في نتيجة Google", ask: "هذا اقتراح للمناقشة مع طبيبك، وليس تحويلاً.", emptyDoctor: "لم يُحفظ طبيب أسرة بعد.", family: "طبيب الأسرة", dentistTitle: "طبيب الأسنان", phone: "الهاتف", address: "العنوان", dentistSave: "حفظ طبيب الأسنان", dentistDelete: "حذف طبيب الأسنان", specTitle: "أطباء مختصون", specialty: "التخصص", addDoctor: "إضافة طبيب", updateDoctor: "حفظ التعديل", cancel: "إلغاء", edit: "تعديل", remove: "حذف", maps: "ابحث على خرائط Google", savedDentist: "حُفظ طبيب الأسنان", savedSpec: "حُفظت قائمة الأطباء", emptySpec: "لا أطباء مختصين مضافين.", needName: "اكتب الاسم أولاً." },
-  de: { title: "Hausarzt", name: "Name", place: "Praxisort", save: "Hausarzt speichern", find: "Fachärzte in der Nähe", key: "Google-Maps-Schlüssel (von Ihnen)", hint: "Der Schlüssel wird hier nicht abgefragt. Ergebnisse kommen nur von Google und sind keine Überweisung.", suggest: "Fachvorschlag nach den Angaben", none: "Noch keine Erkrankungen aus Schritt zwei.", nokey: "Zuerst den Google-Schlüssel einfügen.", saved: "Hausarzt gespeichert", distance: "km ungefähr", nophone: "Keine Telefonnummer von Google", ask: "Nur ein Gesprächsvorschlag für Ihre Ärztin oder Ihren Arzt.", emptyDoctor: "Noch kein Hausarzt gespeichert.", family: "Hausarzt", dentistTitle: "Zahnarzt", phone: "Telefon", address: "Adresse", dentistSave: "Zahnarzt speichern", dentistDelete: "Zahnarzt löschen", specTitle: "Fachärzte", specialty: "Fachgebiet", addDoctor: "Arzt hinzufügen", updateDoctor: "Änderung speichern", cancel: "Abbrechen", edit: "Bearbeiten", remove: "Löschen", maps: "Auf Google Maps suchen", savedDentist: "Zahnarzt gespeichert", savedSpec: "Ärzte gespeichert", emptySpec: "Noch keine Fachärzte.", needName: "Zuerst den Namen eingeben." },
-  en: { title: "Family doctor", name: "Name", place: "Clinic place", save: "Save family doctor", find: "Find nearby specialists", key: "Google Maps key (you enter it)", hint: "The key is not requested in chat. Results come only from Google and are not a referral.", suggest: "Specialty suggestion from conditions", none: "No conditions saved from step two yet.", nokey: "Paste a Google key first.", saved: "Family doctor saved", distance: "km approx.", nophone: "No phone number from Google", ask: "This is something to discuss with your doctor, not a referral.", emptyDoctor: "No family doctor saved yet.", family: "Family doctor", dentistTitle: "Dentist", phone: "Phone", address: "Address", dentistSave: "Save dentist", dentistDelete: "Delete dentist", specTitle: "Specialists", specialty: "Specialty", addDoctor: "Add doctor", updateDoctor: "Save changes", cancel: "Cancel", edit: "Edit", remove: "Delete", maps: "Search on Google Maps", savedDentist: "Dentist saved", savedSpec: "Doctor list saved", emptySpec: "No specialists added.", needName: "Enter a name first." },
-  uk: { title: "Сімейний лікар", name: "Ім'я", place: "Місце практики", save: "Зберегти лікаря", find: "Знайти фахівців поруч", key: "Ключ Google Maps (вводите ви)", hint: "Ключ у розмові не питаємо. Результати лише від Google і це не направлення.", suggest: "Пропозиція фахівця за станами", none: "Ще немає станів із другого кроку.", nokey: "Спочатку вставте ключ Google.", saved: "Лікаря збережено", distance: "км приблизно", nophone: "Google не дав телефон", ask: "Це тема для лікаря, а не направлення.", emptyDoctor: "Сімейного лікаря ще не збережено.", family: "Сімейний лікар", dentistTitle: "Стоматолог", phone: "Телефон", address: "Адреса", dentistSave: "Зберегти стоматолога", dentistDelete: "Видалити стоматолога", specTitle: "Фахівці", specialty: "Спеціальність", addDoctor: "Додати лікаря", updateDoctor: "Зберегти зміни", cancel: "Скасувати", edit: "Змінити", remove: "Видалити", maps: "Шукати в Google Maps", savedDentist: "Стоматолога збережено", savedSpec: "Список лікарів збережено", emptySpec: "Фахівців ще немає.", needName: "Спочатку введіть ім'я." },
-  tr: { title: "Aile hekimi", name: "Ad", place: "Muayene yeri", save: "Aile hekimini kaydet", find: "Yakındaki uzmanları bul", key: "Google Haritalar anahtarı (siz girersiniz)", hint: "Anahtar sohbette istenmez. Sonuçlar yalnızca Google'dan gelir ve sevk değildir.", suggest: "Duruma göre uzman önerisi", none: "İkinci adımdan kayıtlı durum yok.", nokey: "Önce Google anahtarını yapıştırın.", saved: "Aile hekimi kaydedildi", distance: "km yaklaşık", nophone: "Google telefon vermedi", ask: "Bu bir sevk değil, doktorunuzla konuşulacak bir öneridir.", emptyDoctor: "Aile hekimi henüz kaydedilmedi.", family: "Aile hekimi", dentistTitle: "Diş hekimi", phone: "Telefon", address: "Adres", dentistSave: "Diş hekimini kaydet", dentistDelete: "Diş hekimini sil", specTitle: "Uzmanlar", specialty: "Uzmanlık", addDoctor: "Hekim ekle", updateDoctor: "Değişikliği kaydet", cancel: "Vazgeç", edit: "Düzenle", remove: "Sil", maps: "Google Haritalar'da ara", savedDentist: "Diş hekimi kaydedildi", savedSpec: "Hekim listesi kaydedildi", emptySpec: "Eklenmiş uzman yok.", needName: "Önce adı yazın." },
+  ar: { title: "طبيب الأسرة", name: "الاسم", place: "مكان العيادة", save: "حفظ طبيب الأسرة", find: "ابحث عن اختصاصيين قريبين", key: "مفتاح خرائط Google (تدخله أنت)", hint: "البحث من الأطباء المحفوظين على هذا الجهاز ومن الحالات. ليس تحويلاً ولا يستخدم خرائط.", suggest: "اقتراح اختصاص حسب الحالات", none: "لا حالات محفوظة بعد من الخطوة الثانية.", nokey: "لا يوجد تطابق في القائمة المحفوظة.", saved: "حُفظ طبيب الأسرة", distance: "كم تقريباً", nophone: "لا هاتف محفوظ", ask: "هذا اقتراح للمناقشة مع طبيبك، وليس تحويلاً.", emptyDoctor: "لم يُحفظ طبيب أسرة بعد.", family: "طبيب الأسرة", dentistTitle: "طبيب الأسنان", phone: "الهاتف", address: "العنوان", dentistSave: "حفظ طبيب الأسنان", dentistDelete: "حذف طبيب الأسنان", specTitle: "أطباء مختصون", specialty: "التخصص", addDoctor: "إضافة طبيب", updateDoctor: "حفظ التعديل", cancel: "إلغاء", edit: "تعديل", remove: "حذف", maps: "اعرض في القائمة", savedDentist: "حُفظ طبيب الأسنان", savedSpec: "حُفظت قائمة الأطباء", emptySpec: "لا أطباء مختصين مضافين.", needName: "اكتب الاسم أولاً." },
+  de: { title: "Hausarzt", name: "Name", place: "Praxisort", save: "Hausarzt speichern", find: "Fachärzte in der Nähe", key: "Google-Maps-Schlüssel (von Ihnen)", hint: "Die Suche nutzt die auf diesem Gerät gespeicherten Ärzte und die Angaben. Keine Überweisung und keine Karte.", suggest: "Fachvorschlag nach den Angaben", none: "Noch keine Erkrankungen aus Schritt zwei.", nokey: "Nichts passt zur gespeicherten Liste.", saved: "Hausarzt gespeichert", distance: "km ungefähr", nophone: "Keine Telefonnummer gespeichert", ask: "Nur ein Gesprächsvorschlag für Ihre Ärztin oder Ihren Arzt.", emptyDoctor: "Noch kein Hausarzt gespeichert.", family: "Hausarzt", dentistTitle: "Zahnarzt", phone: "Telefon", address: "Adresse", dentistSave: "Zahnarzt speichern", dentistDelete: "Zahnarzt löschen", specTitle: "Fachärzte", specialty: "Fachgebiet", addDoctor: "Arzt hinzufügen", updateDoctor: "Änderung speichern", cancel: "Abbrechen", edit: "Bearbeiten", remove: "Löschen", maps: "In der Liste zeigen", savedDentist: "Zahnarzt gespeichert", savedSpec: "Ärzte gespeichert", emptySpec: "Noch keine Fachärzte.", needName: "Zuerst den Namen eingeben." },
+  en: { title: "Family doctor", name: "Name", place: "Clinic place", save: "Save family doctor", find: "Find nearby specialists", key: "Google Maps key (you enter it)", hint: "Search uses the doctors saved on this device and your conditions. It is not a referral and does not use a map.", suggest: "Specialty suggestion from conditions", none: "No conditions saved from step two yet.", nokey: "Nothing matched the saved list.", saved: "Family doctor saved", distance: "km approx.", nophone: "No phone saved", ask: "This is something to discuss with your doctor, not a referral.", emptyDoctor: "No family doctor saved yet.", family: "Family doctor", dentistTitle: "Dentist", phone: "Phone", address: "Address", dentistSave: "Save dentist", dentistDelete: "Delete dentist", specTitle: "Specialists", specialty: "Specialty", addDoctor: "Add doctor", updateDoctor: "Save changes", cancel: "Cancel", edit: "Edit", remove: "Delete", maps: "Show in the list", savedDentist: "Dentist saved", savedSpec: "Doctor list saved", emptySpec: "No specialists added.", needName: "Enter a name first." },
+  uk: { title: "Сімейний лікар", name: "Ім'я", place: "Місце практики", save: "Зберегти лікаря", find: "Знайти фахівців поруч", key: "Ключ Google Maps (вводите ви)", hint: "Пошук використовує лікарів, збережених на цьому пристрої, і ваші стани. Це не направлення і не карта.", suggest: "Пропозиція фахівця за станами", none: "Ще немає станів із другого кроку.", nokey: "Немає збігу в збереженому списку.", saved: "Лікаря збережено", distance: "км приблизно", nophone: "Телефон не збережено", ask: "Це тема для лікаря, а не направлення.", emptyDoctor: "Сімейного лікаря ще не збережено.", family: "Сімейний лікар", dentistTitle: "Стоматолог", phone: "Телефон", address: "Адреса", dentistSave: "Зберегти стоматолога", dentistDelete: "Видалити стоматолога", specTitle: "Фахівці", specialty: "Спеціальність", addDoctor: "Додати лікаря", updateDoctor: "Зберегти зміни", cancel: "Скасувати", edit: "Змінити", remove: "Видалити", maps: "Показати в списку", savedDentist: "Стоматолога збережено", savedSpec: "Список лікарів збережено", emptySpec: "Фахівців ще немає.", needName: "Спочатку введіть ім'я." },
+  tr: { title: "Aile hekimi", name: "Ad", place: "Muayene yeri", save: "Aile hekimini kaydet", find: "Yakındaki uzmanları bul", key: "Google Haritalar anahtarı (siz girersiniz)", hint: "Arama bu cihazda kayıtlı hekimleri ve durumları kullanır. Sevk değildir ve harita kullanmaz.", suggest: "Duruma göre uzman önerisi", none: "İkinci adımdan kayıtlı durum yok.", nokey: "Kayıtlı listede eşleşme yok.", saved: "Aile hekimi kaydedildi", distance: "km yaklaşık", nophone: "Kayıtlı telefon yok", ask: "Bu bir sevk değil, doktorunuzla konuşulacak bir öneridir.", emptyDoctor: "Aile hekimi henüz kaydedilmedi.", family: "Aile hekimi", dentistTitle: "Diş hekimi", phone: "Telefon", address: "Adres", dentistSave: "Diş hekimini kaydet", dentistDelete: "Diş hekimini sil", specTitle: "Uzmanlar", specialty: "Uzmanlık", addDoctor: "Hekim ekle", updateDoctor: "Değişikliği kaydet", cancel: "Vazgeç", edit: "Düzenle", remove: "Sil", maps: "Listede göster", savedDentist: "Diş hekimi kaydedildi", savedSpec: "Hekim listesi kaydedildi", emptySpec: "Eklenmiş uzman yok.", needName: "Önce adı yazın." },
 };
 
 function mapText() {
@@ -676,9 +676,14 @@ function renderSavedDoctors() {
 }
 
 function openDoctorMap(query) {
-  const text = query.trim();
-  if (!text) return;
-  window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  const needle = String(query || "").trim().toLowerCase();
+  const rows = [];
+  if (dentist.name) rows.push({ name: dentist.name, specialty: mapText().dentistTitle, phone: dentist.phone, address: dentist.address });
+  specialistList.forEach((item) => rows.push(item));
+  const found = needle
+    ? rows.filter((item) => `${item.name} ${item.specialty || ""} ${item.address || ""}`.toLowerCase().split(/\s+/).some((word) => word.length > 2 && needle.includes(word)))
+    : rows;
+  renderLocalDoctors(found.length ? found : rows);
 }
 
 function paintLock(code) {
@@ -1261,12 +1266,21 @@ function bind() {
 
   $("lab-form").addEventListener("submit", async (event) => {
     event.preventDefault();
+    const testId = $("lab-test").value;
+    const value = Number($("lab-value").value);
     await put("labs", {
       id: uid(),
-      testId: $("lab-test").value,
-      value: Number($("lab-value").value),
+      testId,
+      value,
       date: $("lab-date").value,
     });
+    const test = labTest(testId);
+    const hit = typeof compareLab === "function" ? compareLab(test?.en || test?.ar || testId, value) : null;
+    if (hit) {
+      const word = hit.flag === "high" ? t("rangeHigh") : hit.flag === "low" ? t("rangeLow") : t("rangeOk");
+      const code = localStorage.getItem("khamis-ui-lang") || "en";
+      toast(`${code === "ar" ? hit.ar : hit.en}: ${word}`);
+    }
     $("lab-value").value = "";
     toast("حُفظت النتيجة");
     await refresh();
@@ -1733,11 +1747,18 @@ function savedLabTask(id) {
 const NOT_DIAGNOSIS = "العربية: هذا ليس تشخيصاً طبياً. Deutsch: Das ist keine medizinische Diagnose. English: This is not a medical diagnosis. Українська: Це не медичний діагноз. Türkçe: Bu tıbbi bir tanı değildir.";
 
 function labFlag(test, value) {
-  if (!test || !Number.isFinite(Number(value)) || (test.low == null && test.high == null)) return "";
   const number = Number(value);
-  if (test.low != null && number < test.low) return "low";
-  if (test.high != null && number > test.high) return "high";
-  return "ok";
+  if (!test || !Number.isFinite(number)) return "";
+  if (test.low != null || test.high != null) {
+    if (test.low != null && number < test.low) return "low";
+    if (test.high != null && number > test.high) return "high";
+    return "ok";
+  }
+  if (typeof compareLab === "function") {
+    const hit = compareLab(test.en || test.ar || test.id, number);
+    if (hit) return hit.flag;
+  }
+  return "";
 }
 
 function labSeries(testId) {
@@ -2119,94 +2140,57 @@ function renderSpecialtySuggestions() {
     : emptyItem(text.none);
 }
 
+function renderLocalDoctors(rows) {
+  const text = mapText();
+  const results = $("specialist-results");
+  if (!results) return;
+  results.innerHTML = rows.length
+    ? rows.map((card) => `<li><div class="item"><div><h3>${escapeHtml(card.name || card.specialty || "")}</h3><p>${escapeHtml(card.specialty || "")}</p><p>${escapeHtml(card.address || "")}</p><p>${escapeHtml(card.phone || text.nophone)}</p></div></div></li>`).join("")
+    : emptyItem(text.nokey);
+}
+
 async function findSpecialists() {
   const text = mapText();
   const results = $("specialist-results");
   renderSpecialtySuggestions();
-  const key = $("maps-key")?.value.trim() || mapsKey;
-  if (!hausarzt.name) {
-    if (results) results.innerHTML = emptyItem(text.none);
-    return;
-  }
-  if (!key) {
-    toast(text.nokey);
-    return;
-  }
-  mapsKey = key;
-  await put("settings", { id: "maps", apiKey: key });
   const code = localStorage.getItem("khamis-ui-lang") || "en";
-  const picks = matchSpecialties(profile.conditions || "").slice(0, 3);
-  const queries = picks.length ? picks : [{ de: "Facharzt", ar: "اختصاصي", en: "specialist", uk: "фахівець", tr: "uzman" }];
-  let here = null;
-  try {
-    const pos = await new Promise((resolve, reject) => {
-      if (!navigator.geolocation) reject(new Error("no geo"));
-      else navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 8000 });
-    });
-    here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-  } catch (error) {
-    console.error(error);
-  }
-  const cards = [];
-  try {
-  for (const item of queries) {
-    const query = `${item.de} ${hausarzt.place || hausarzt.name}`.trim();
-    const response = await fetch("https://places.googleapis.com/v1/places:searchText", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Goog-Api-Key": key,
-        "X-Goog-FieldMask": "places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.googleMapsUri,places.location",
-      },
-      body: JSON.stringify({
-        textQuery: query,
-        languageCode: code === "uk" ? "uk" : code,
-        maxResultCount: 3,
-        ...(here ? { locationBias: { circle: { center: { latitude: here.lat, longitude: here.lng }, radius: 15000 } } } : {}),
-      }),
-    });
-    if (!response.ok) throw new Error(String(response.status));
-    const data = await response.json();
-    for (const place of data.places || []) {
-      const lat = place.location?.latitude;
-      const lng = place.location?.longitude;
-      const km = here && lat != null && lng != null ? haversineKm(here.lat, here.lng, lat, lng) : null;
-      cards.push({
-        name: place.displayName?.text || "",
-        address: place.formattedAddress || "",
-        phone: place.nationalPhoneNumber || "",
-        link: place.googleMapsUri || "",
-        specialty: item[code] || item.en || item.de,
-        km,
-      });
-    }
+  const picks = matchSpecialties(profile.conditions || "");
+  const place = (hausarzt.place || "").trim().toLowerCase();
+  const words = picks.flatMap((item) => [item.ar, item.de, item.en, item.uk, item.tr, item[code]].filter(Boolean).map((value) => String(value).toLowerCase()));
+  const rows = [];
+  if (dentist.name) rows.push({ name: dentist.name, specialty: text.dentistTitle, phone: dentist.phone, address: dentist.address });
+  specialistList.forEach((item) => rows.push(item));
+  const matched = rows.filter((item) => {
+    const blob = `${item.name} ${item.specialty || ""} ${item.address || ""}`.toLowerCase();
+    return (place && blob.includes(place)) || words.some((word) => word.length > 2 && blob.includes(word));
+  });
+  if (matched.length) {
+    renderLocalDoctors(matched);
+    return;
   }
   if (!results) return;
-  results.innerHTML = cards.length
-    ? cards.map((card) => `<li><div class="item"><div><h3>${escapeHtml(card.name)}</h3><p>${escapeHtml(card.specialty)}${card.km == null ? "" : ` · ${card.km.toFixed(1)} ${escapeHtml(text.distance)}`}</p><p>${escapeHtml(card.address)}</p><p>${escapeHtml(card.phone || text.nophone)}</p>${card.link ? `<a href="${escapeHtml(card.link)}" target="_blank" rel="noopener noreferrer">Google Maps</a>` : ""}</div></div></li>`).join("")
-    : emptyItem(text.none);
-  } catch (error) {
-    console.error(error);
-    toast(text.nokey);
-    if (results) results.innerHTML = emptyItem(text.nokey);
+  if (picks.length) {
+    results.innerHTML = picks.map((item) => `<li><div class="item"><div><h3>${escapeHtml(item[code] || item.en || item.ar)}</h3><p>${escapeHtml(text.ask)}</p></div></div></li>`).join("");
+    return;
   }
+  if (rows.length) {
+    renderLocalDoctors(rows);
+    return;
+  }
+  results.innerHTML = emptyItem(text.none);
 }
 
-async function openMaps(specialtyId) {
+function openMaps(specialtyId) {
   const item = specialtyById(specialtyId);
-  const query = item ? item.de : specialtyId;
-  const city = $("map-city").value.trim();
-  let url = `https://www.google.com/maps/search/${encodeURIComponent(query + (city ? " " + city : ""))}`;
-  try {
-    const pos = await new Promise((resolve, reject) => {
-      if (!navigator.geolocation) reject(new Error("no geo"));
-      else navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 8000 });
-    });
-    url = `https://www.google.com/maps/search/${encodeURIComponent(query)}/@${pos.coords.latitude},${pos.coords.longitude},13z`;
-  } catch (error) {
-    console.error(error);
+  const code = localStorage.getItem("khamis-ui-lang") || "en";
+  const text = mapText();
+  const title = item ? (item[code] || item.en || item.ar) : String(specialtyId);
+  const rows = specialistList.filter((row) => `${row.specialty || ""} ${row.name || ""}`.toLowerCase().includes(String(title).toLowerCase().slice(0, 8)));
+  if (rows.length) renderLocalDoctors(rows);
+  else {
+    const results = $("specialist-results");
+    if (results) results.innerHTML = `<li><div class="item"><div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(text.ask)}</p></div></div></li>`;
   }
-  window.open(url, "_blank", "noopener");
 }
 
 async function main() {

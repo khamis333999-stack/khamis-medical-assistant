@@ -100,12 +100,133 @@ function escapeHtml(value) {
   return String(value || "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 }
 
+function rangeLine(hit) {
+  const code = localStorage.getItem("khamis-ui-lang") || "en";
+  const name = code === "ar" ? hit.ar : hit.en;
+  const word = t(hit.flag === "high" ? "rangeHigh" : hit.flag === "low" ? "rangeLow" : "rangeOk");
+  return `${name}: ${hit.value} ${hit.unit} — ${word} (${hit.low ?? ""}–${hit.high ?? ""})`;
+}
+
+function comparisonLines(text) {
+  if (typeof COMPARE_LABS === "undefined" || !text) return [];
+  const lines = [];
+  for (const test of COMPARE_LABS) {
+    for (const alias of [test.en, test.ar, ...test.aliases]) {
+      const escaped = String(alias).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const match = text.match(new RegExp(escaped + "\\s*[:\\-]?\\s*(-?\\d+(?:[.,]\\d+)?)", "i"));
+      if (!match) continue;
+      const hit = compareLab(test.en, match[1]);
+      if (hit) lines.push(rangeLine(hit));
+      break;
+    }
+  }
+  return lines;
+}
+
+let thumbUrls = [];
+
 async function renderList() {
+  thumbUrls.forEach((url) => URL.revokeObjectURL(url));
+  thumbUrls = [];
   const rows = (await allReports()).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const list = $("report-list");
-  list.innerHTML = rows.length
-    ? rows.map((row) => `<li><div class="item"><div><h3>${escapeHtml(row.note || row.name)}</h3><p>${escapeHtml(row.date)}</p></div><div class="actions"><button type="button" class="quiet" data-open="${row.id}">${escapeHtml(t("reportsOpen"))}</button><button type="button" class="danger" data-delete="${row.id}">${escapeHtml(t("reportsDelete"))}</button></div></div></li>`).join("")
-    : `<li class="empty">${escapeHtml(t("reportsEmpty"))}</li>`;
+  list.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement("li");
+    empty.className = "empty";
+    empty.textContent = t("reportsEmpty");
+    list.append(empty);
+    return;
+  }
+  const grouped = new Map();
+  for (const row of rows) {
+    const li = document.createElement("li");
+    const item = document.createElement("div");
+    item.className = "item";
+    const info = document.createElement("div");
+    if (row.blob && String(row.mime).startsWith("image/")) {
+      const img = document.createElement("img");
+      const url = URL.createObjectURL(row.blob);
+      thumbUrls.push(url);
+      img.src = url;
+      img.alt = row.note || row.name;
+      img.style.maxHeight = "72px";
+      info.append(img);
+    }
+    const title = document.createElement("h3");
+    title.textContent = row.note || row.name;
+    const meta = document.createElement("p");
+    meta.textContent = row.date;
+    info.append(title, meta);
+    if (row.labValue != null && typeof compareLab === "function") {
+      const hit = compareLab(row.note || row.name, row.labValue);
+      if (hit) {
+        const flag = document.createElement("p");
+        flag.className = hit.flag === "ok" ? "" : `lab-${hit.flag}`;
+        flag.textContent = rangeLine(hit);
+        info.append(flag);
+        const bucket = grouped.get(hit.id) || [];
+        bucket.push(Number(row.labValue));
+        grouped.set(hit.id, bucket);
+      }
+    }
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "quiet";
+    open.dataset.open = row.id;
+    open.textContent = t("reportsOpen");
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "danger";
+    remove.dataset.delete = row.id;
+    remove.textContent = t("reportsDelete");
+    actions.append(open, remove);
+    item.append(info, actions);
+    li.append(item);
+    list.append(li);
+  }
+  grouped.forEach((values, id) => {
+    if (values.length < 2 || typeof labTrend !== "function") return;
+    const test = COMPARE_LABS.find((item) => item.id === id);
+    const trend = labTrend(values.slice().reverse());
+    const line = document.createElement("li");
+    line.className = "empty";
+    const code = localStorage.getItem("khamis-ui-lang") || "en";
+    line.textContent = `${code === "ar" ? test.ar : test.en}: ${t(trend === "up" ? "trendUp" : trend === "down" ? "trendDown" : "trendFlat")}`;
+    list.append(line);
+  });
+}
+
+function matrixRows(matrix) {
+  if (!matrix.length) return [];
+  const head = matrix[0].map((cell) => String(cell || "").trim().toLowerCase());
+  const at = (names) => head.findIndex((cell) => names.includes(cell));
+  const nameI = at(["name", "title", "test", "التحليل", "الاسم", "العنوان"]);
+  const dateI = at(["date", "التاريخ"]);
+  const valueI = at(["value", "result", "القيمة", "النتيجة"]);
+  const today = new Date().toISOString().slice(0, 10);
+  const body = nameI >= 0 || valueI >= 0 ? matrix.slice(1) : matrix;
+  return body.map((row) => {
+    const cells = (row || []).map((cell) => String(cell ?? "").trim());
+    if (!cells.some(Boolean)) return null;
+    if (nameI >= 0 || valueI >= 0) {
+      return { title: cells[nameI] || cells[0] || "Report", date: cells[dateI] || today, value: cells[valueI] || "" };
+    }
+    return { title: cells[0] || "Report", date: cells[1] || today, value: cells[2] || "" };
+  }).filter(Boolean);
+}
+
+async function readMatrix(file) {
+  if (/\.csv$/i.test(file.name) || file.type.includes("csv")) {
+    const text = await file.text();
+    return text.split(/\r?\n/).filter(Boolean).map((line) => line.split(/[,;\t]/).map((cell) => cell.trim()));
+  }
+  if (typeof XLSX === "undefined") throw new Error("xlsx");
+  const book = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
+  const sheet = book.Sheets[book.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: "" });
 }
 
 function mountLang() {
@@ -165,17 +286,18 @@ async function main() {
       alert(t("reportsBad"));
       return;
     }
-    const text = /^text\//.test(file.type) || /\.txt$/i.test(file.name) ? await file.text() : "";
+    const raw = /^text\//.test(file.type) || /\.txt$/i.test(file.name) ? await file.text() : "";
+    const notes = comparisonLines(raw);
     const record = {
       id: crypto.randomUUID(),
       name: file.name,
-      mime: file.type || "application/octet-stream",
+      mime: file.type || (/\.png$/i.test(file.name) ? "image/png" : /\.jpe?g$/i.test(file.name) ? "image/jpeg" : "application/octet-stream"),
       blob: file,
       category: "report",
       date: $("report-date").value,
       note: $("report-title").value.trim(),
       addedAt: Date.now(),
-      text,
+      text: notes.length ? `${raw}\n\n${notes.join("\n")}`.trim() : raw,
       language: localStorage.getItem("khamis-ui-lang") || "en",
       parsed: {},
     };
@@ -192,6 +314,40 @@ async function main() {
       await removeReport(remove.dataset.delete);
       await renderList();
     }
+  });
+  $("sheet-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const file = $("sheet-file").files[0];
+    if (!file) return;
+    let matrix = [];
+    try {
+      matrix = await readMatrix(file);
+    } catch (error) {
+      alert(t("reportsBad"));
+      return;
+    }
+    const rows = matrixRows(matrix);
+    for (const row of rows) {
+      const hit = typeof compareLab === "function" ? compareLab(row.title, row.value) : null;
+      const text = hit ? rangeLine(hit) : [row.title, row.value].filter(Boolean).join(": ");
+      await putBoth({
+        id: crypto.randomUUID(),
+        name: `${row.title}.txt`,
+        mime: "text/plain",
+        blob: new Blob([text], { type: "text/plain" }),
+        category: "report",
+        date: /^\d{4}-\d{2}-\d{2}/.test(row.date) ? row.date.slice(0, 10) : new Date().toISOString().slice(0, 10),
+        note: row.title,
+        addedAt: Date.now(),
+        text,
+        labValue: hit ? hit.value : (Number(String(row.value).replace(",", ".")) || null),
+        language: localStorage.getItem("khamis-ui-lang") || "en",
+        parsed: {},
+      });
+    }
+    event.target.reset();
+    alert(t("reportsImported"));
+    await renderList();
   });
   $("report-close").addEventListener("click", () => $("report-view").close());
   await renderList();

@@ -406,7 +406,7 @@ Object.keys(BRANDS).forEach(function (code) {
   UI[code].brand = BRANDS[code];
 });
 
-["tabReports", "reportsTitle", "reportsHint", "reportsName", "reportsDate", "reportsFile", "reportsSave", "reportsEmpty", "reportsOpen", "reportsDelete", "reportsBad"].forEach(function (key) {
+["tabReports", "reportsTitle", "reportsHint", "reportsName", "reportsDate", "reportsFile", "reportsSave", "reportsEmpty", "reportsOpen", "reportsDelete", "reportsBad", "reportsImport", "reportsSheet", "reportsImported", "rangeOk", "rangeLow", "rangeHigh", "trendUp", "trendDown", "trendFlat", "trendOne"].forEach(function (key) {
   Object.keys(UI).forEach(function (code) {
     if (!UI[code][key]) UI[code][key] = UI.en[key];
   });

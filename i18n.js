@@ -64,6 +64,9 @@ var UI = {
     tabReports: "Reports", reportsTitle: "Medical reports", reportsHint: "Upload a PDF, an image, or a text file. The original stays on this device.",
     reportsName: "Title", reportsDate: "Date", reportsFile: "Report file", reportsSave: "Save report", reportsEmpty: "No reports yet.",
     reportsOpen: "Open", reportsDelete: "Delete", reportsBad: "Use a PDF, an image, or a text file.",
+    reportsImport: "Import spreadsheet", reportsSheet: "CSV or Excel file", reportsImported: "Rows added on this device",
+    rangeOk: "Inside the common adult range", rangeLow: "Below the common adult range", rangeHigh: "Above the common adult range",
+    trendUp: "Up from the previous value", trendDown: "Down from the previous value", trendFlat: "Same as the previous value", trendOne: "One value so far",
   },
   ar: {
     lang: "اللغة", sound: "تفعيل الصوت", ai: "اقتراحات الذكاء الاصطناعي", install: "أضف إلى الشاشة الرئيسية", help: "مساعدة", close: "إغلاق",
@@ -91,6 +94,9 @@ var UI = {
     tabReports: "التقارير", reportsTitle: "التقارير الطبية", reportsHint: "ارفع ملف PDF أو صورة أو نصاً. الأصل يبقى على هذا الجهاز.",
     reportsName: "العنوان", reportsDate: "التاريخ", reportsFile: "ملف التقرير", reportsSave: "حفظ التقرير", reportsEmpty: "لا توجد تقارير بعد.",
     reportsOpen: "فتح", reportsDelete: "حذف", reportsBad: "استخدم PDF أو صورة أو ملفاً نصياً.",
+    reportsImport: "استيراد جدول", reportsSheet: "ملف CSV أو Excel", reportsImported: "أُضيفت الصفوف على هذا الجهاز",
+    rangeOk: "داخل المدى الشائع للبالغين", rangeLow: "أدنى من المدى الشائع للبالغين", rangeHigh: "أعلى من المدى الشائع للبالغين",
+    trendUp: "أعلى من القيمة السابقة", trendDown: "أدنى من القيمة السابقة", trendFlat: "مثل القيمة السابقة", trendOne: "قيمة واحدة حتى الآن",
   },
 };
 

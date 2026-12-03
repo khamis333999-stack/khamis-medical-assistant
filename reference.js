@@ -74,3 +74,47 @@ const REF_RANGES = [
 function refCopy(code) {
   return REF_COPY[code] || REF_COPY.ar;
 }
+
+const COMPARE_LABS = [
+  { id: "wbc", ar: "كريات بيضاء", en: "White cells", aliases: ["wbc", "leukocytes", "leukozyten", "كريات بيضاء"], low: 4, high: 11, unit: "10^9/L" },
+  { id: "hemoglobin", ar: "هيموغلوبين", en: "Hemoglobin", aliases: ["hb", "hämoglobin", "هيموغلوبين"], low: 12, high: 17.5, unit: "g/dl" },
+  { id: "platelets", ar: "صفائح", en: "Platelets", aliases: ["plt", "thrombozyten", "صفائح"], low: 150, high: 400, unit: "10^9/L" },
+  { id: "glucose", ar: "سكر الدم", en: "Glucose", aliases: ["glucose", "glukose", "fasting glucose", "سكر", "سكر الدم"], low: 70, high: 99, unit: "mg/dl" },
+  { id: "hba1c", ar: "سكر تراكمي", en: "HbA1c", aliases: ["hba1c", "a1c", "سكر تراكمي"], low: null, high: 5.7, unit: "%" },
+  { id: "cholesterol", ar: "الكوليسترول", en: "Cholesterol", aliases: ["cholesterol", "cholesterin", "كوليسترول"], low: null, high: 200, unit: "mg/dl" },
+  { id: "ldl", ar: "الكوليسترول الضار", en: "LDL", aliases: ["ldl"], low: null, high: 130, unit: "mg/dl" },
+  { id: "hdl", ar: "الكوليسترول النافع", en: "HDL", aliases: ["hdl"], low: 40, high: null, unit: "mg/dl" },
+  { id: "triglycerides", ar: "الدهون الثلاثية", en: "Triglycerides", aliases: ["triglyceride", "triglycerides", "دهون"], low: null, high: 150, unit: "mg/dl" },
+  { id: "alt", ar: "إنزيم الكبد", en: "ALT", aliases: ["alt", "gpt"], low: null, high: 40, unit: "U/l" },
+  { id: "ast", ar: "إنزيم الكبد AST", en: "AST", aliases: ["ast", "got"], low: null, high: 40, unit: "U/l" },
+  { id: "creatinine", ar: "الكرياتينين", en: "Creatinine", aliases: ["creatinine", "kreatinin", "كرياتينين"], low: 0.5, high: 1.3, unit: "mg/dl" },
+  { id: "tsh", ar: "الغدة الدرقية", en: "TSH", aliases: ["tsh"], low: 0.4, high: 4, unit: "mU/l" },
+  { id: "vitd", ar: "فيتامين د", en: "Vitamin D", aliases: ["vitamin d", "25-oh", "فيتامين د"], low: 20, high: 80, unit: "ng/ml" },
+];
+
+function compareLab(name, value) {
+  const needle = String(name || "").trim().toLowerCase();
+  const number = Number(String(value).replace(",", "."));
+  if (!needle || !Number.isFinite(number)) return null;
+  const test = COMPARE_LABS.find((item) => (
+    item.id === needle
+    || item.ar === name
+    || item.en.toLowerCase() === needle
+    || item.aliases.some((alias) => needle === alias || needle.includes(alias))
+  ));
+  if (!test) return null;
+  let flag = "ok";
+  if (test.low != null && number < test.low) flag = "low";
+  if (test.high != null && number > test.high) flag = "high";
+  return { id: test.id, ar: test.ar, en: test.en, low: test.low, high: test.high, unit: test.unit, value: number, flag };
+}
+
+function labTrend(values) {
+  const numbers = values.map(Number).filter((item) => Number.isFinite(item));
+  if (numbers.length < 2) return "one";
+  const last = numbers[numbers.length - 1];
+  const prev = numbers[numbers.length - 2];
+  if (last > prev) return "up";
+  if (last < prev) return "down";
+  return "flat";
+}

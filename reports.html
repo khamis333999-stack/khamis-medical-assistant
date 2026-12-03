@@ -36,6 +36,12 @@
         <label class="wide"><span data-i18n="reportsFile">Report file</span><input id="report-file" type="file" accept="application/pdf,image/*,text/plain,.txt,.pdf,.png,.jpg,.jpeg,.webp" required /></label>
         <div class="form-actions"><button type="submit" data-i18n="reportsSave">Save report</button></div>
       </form>
+      <form id="sheet-form" class="card form-grid">
+        <h2 data-i18n="reportsImport">Import spreadsheet</h2>
+        <p class="hint wide" data-i18n="reportsSheet">CSV or Excel file</p>
+        <label class="wide"><span data-i18n="reportsSheet">CSV or Excel file</span><input id="sheet-file" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required /></label>
+        <div class="form-actions"><button type="submit" data-i18n="reportsImport">Import spreadsheet</button></div>
+      </form>
       <section class="panel">
         <div class="panel-head"><h2 data-i18n="reportsTitle">Medical reports</h2></div>
         <ul id="report-list" class="list"></ul>
@@ -48,6 +54,8 @@
       </div>
       <div id="report-view-body"></div>
     </dialog>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="reference.js"></script>
     <script src="i18n.js"></script>
     <script src="i18n-extra.js"></script>
     <script src="reports.js"></script>
