@@ -1,5 +1,6 @@
 const DB_NAME = "medical-assistant";
-const DB_VERSION = 3;
+const DB_VERSION = 4;
+const PAGE_SIZE = 40;
 const LANG_PILL = { ar: "ملف عربي", de: "ملف ألماني", uk: "ملف أوكراني", tr: "ملف تركي", en: "ملف إنجليزي" };
 const LANG_NAME = { ar: "عربي", de: "ألماني", uk: "أوكراني", tr: "تركي", en: "إنجليزي" };
 
@@ -23,6 +24,19 @@ let bonusEntries = [];
 let hausarzt = { name: "", place: "" };
 let aokPhone = "";
 let scans = [];
+let patientQuery = "";
+let patientPage = 0;
+let fileQuery = "";
+let fileCategory = "";
+let filePage = 0;
+let archivePage = 0;
+let fileTotal = 0;
+let patientTotal = 0;
+let snippetMeds = "";
+let snippetDoctors = "";
+let listGeneration = 0;
+let backfillRunning = false;
+const fileCache = new Map();
 
 function openDb() {
   if (!dbPromise) {
@@ -30,15 +44,28 @@ function openDb() {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
       request.onupgradeneeded = () => {
         const db = request.result;
-        if (!db.objectStoreNames.contains("files")) {
-          db.createObjectStore("files", { keyPath: "id" });
-        }
-        if (!db.objectStoreNames.contains("appointments")) {
-          db.createObjectStore("appointments", { keyPath: "id" });
-        }
-        for (const name of ["reminders", "screenings", "labs", "labTasks", "settings", "scans"]) {
-          if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: "id" });
-        }
+        const tx = request.transaction;
+        const ensure = (name) => (
+          db.objectStoreNames.contains(name)
+            ? tx.objectStore(name)
+            : db.createObjectStore(name, { keyPath: "id" })
+        );
+        const index = (store, name, key) => {
+          if (!store.indexNames.contains(name)) store.createIndex(name, key);
+        };
+        const filesStore = ensure("files");
+        index(filesStore, "addedAt", "addedAt");
+        index(filesStore, "category", "category");
+        ensure("appointments");
+        for (const name of ["reminders", "screenings", "labs", "labTasks", "settings", "scans"]) ensure(name);
+        const patients = ensure("patients");
+        index(patients, "nameLower", "nameLower");
+        index(patients, "updatedAt", "updatedAt");
+        const fileIndex = ensure("fileIndex");
+        index(fileIndex, "addedAt", "addedAt");
+        index(fileIndex, "nameLower", "nameLower");
+        index(fileIndex, "patientLower", "patientLower");
+        index(fileIndex, "category", "category");
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
@@ -82,6 +109,331 @@ async function remove(storeName, id) {
   const tx = db.transaction(storeName, "readwrite");
   tx.objectStore(storeName).delete(id);
   await txDone(tx);
+}
+
+async function putMany(storeName, values) {
+  if (!values.length) return;
+  const db = await openDb();
+  const tx = db.transaction(storeName, "readwrite");
+  const store = tx.objectStore(storeName);
+  for (const value of values) store.put(value);
+  await txDone(tx);
+}
+
+async function getOne(storeName, id) {
+  const db = await openDb();
+  const row = await new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readonly");
+    const request = tx.objectStore(storeName).get(id);
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error);
+  });
+  if (!row || storeName !== "files") return row;
+  return unsealFile(row);
+}
+
+async function countStore(storeName) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readonly");
+    const request = tx.objectStore(storeName).count();
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function sliceStore(storeName, { index, range, direction, offset, limit, test }) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readonly");
+    const source = index ? tx.objectStore(storeName).index(index) : tx.objectStore(storeName);
+    const request = source.openCursor(range || null, direction || "next");
+    const rows = [];
+    let toSkip = test ? offset : 0;
+    let didAdvance = false;
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) {
+        resolve({ rows, hasMore: false });
+        return;
+      }
+      if (!test && offset > 0 && !didAdvance) {
+        didAdvance = true;
+        cursor.advance(offset);
+        return;
+      }
+      if (test && !test(cursor.value)) {
+        cursor.continue();
+        return;
+      }
+      if (toSkip > 0) {
+        toSkip -= 1;
+        cursor.continue();
+        return;
+      }
+      if (rows.length === limit) {
+        resolve({ rows, hasMore: true });
+        return;
+      }
+      rows.push(cursor.value);
+      cursor.continue();
+    };
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function clipText(value, max) {
+  return String(value || "").slice(0, max);
+}
+
+function fileIndexFrom(file) {
+  const parsed = file.parsed || {};
+  const patient = typeof parsed.patient === "string" ? parsed.patient : "";
+  const diagnosis = typeof parsed.diagnosis === "string" ? parsed.diagnosis : "";
+  const medications = typeof parsed.medications === "string" ? parsed.medications : "";
+  const doctor = typeof parsed.doctor === "string" ? parsed.doctor : "";
+  const note = typeof file.note === "string" ? file.note : "";
+  const textHead = clipText(typeof file.text === "string" ? file.text : "", 400);
+  return {
+    id: file.id,
+    name: file.name || "",
+    nameLower: String(file.name || "").toLowerCase(),
+    category: file.category || "",
+    date: file.date || "",
+    addedAt: file.addedAt || 0,
+    language: file.language || "",
+    matched: Boolean(parsed.matched),
+    patient: clipText(patient, 80),
+    patientLower: patient.toLowerCase(),
+    note: clipText(note, 200),
+    diagnosis: clipText(diagnosis, 180),
+    medications: clipText(medications, 180),
+    doctor: clipText(doctor, 80),
+    search: [file.name, file.category, note, patient, doctor, diagnosis, medications, textHead].join(" ").toLowerCase(),
+  };
+}
+
+async function patientByName(nameLower) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("patients", "readonly");
+    const request = tx.objectStore("patients").index("nameLower").get(nameLower);
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function touchPatient(name, delta) {
+  const clean = String(name || "").trim();
+  if (!clean) return null;
+  const nameLower = clean.toLowerCase();
+  const found = await patientByName(nameLower);
+  const row = found || {
+    id: uid(),
+    name: clean,
+    nameLower,
+    note: "",
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    fileCount: 0,
+  };
+  row.updatedAt = Date.now();
+  row.fileCount = Math.max(0, Number(row.fileCount || 0) + delta);
+  await put("patients", row);
+  return row;
+}
+
+async function saveFileRecord(file) {
+  await put("files", file);
+  await put("fileIndex", fileIndexFrom(file));
+  if (file.parsed?.patient) await touchPatient(file.parsed.patient, 1);
+  fileTotal += 1;
+}
+
+async function loadFile(id) {
+  if (!id) return null;
+  const cached = fileCache.get(id);
+  if (cached) return cached;
+  const row = await getOne("files", id);
+  if (!row) return null;
+  fileCache.set(id, row);
+  if (fileCache.size > 30) fileCache.delete(fileCache.keys().next().value);
+  return row;
+}
+
+async function newestFile() {
+  const page = await sliceStore("fileIndex", { index: "addedAt", direction: "prev", offset: 0, limit: 1 });
+  if (!page.rows[0]) return null;
+  return loadFile(page.rows[0].id);
+}
+
+async function readChunk(storeName, limit, afterKey) {
+  const db = await openDb();
+  const range = afterKey ? IDBKeyRange.lowerBound(afterKey, true) : null;
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readonly");
+    const request = tx.objectStore(storeName).openCursor(range);
+    const rows = [];
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor || rows.length >= limit) {
+        resolve(rows);
+        return;
+      }
+      rows.push(cursor.value);
+      cursor.continue();
+    };
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function ensurePatientIndex() {
+  if (backfillRunning) return;
+  const [stored, indexed] = await Promise.all([countStore("files"), countStore("fileIndex")]);
+  fileTotal = stored;
+  if (indexed >= stored) return;
+  backfillRunning = true;
+  try {
+    let after = "";
+    for (;;) {
+      const chunk = await readChunk("files", 25, after);
+      if (!chunk.length) break;
+      after = chunk[chunk.length - 1].id;
+      const indexes = [];
+      for (const row of chunk) {
+        const known = await getOne("fileIndex", row.id);
+        if (known) continue;
+        const opened = await unsealFile(row);
+        indexes.push(fileIndexFrom(opened));
+        if (opened.parsed?.patient) await touchPatient(opened.parsed.patient, 1);
+      }
+      await putMany("fileIndex", indexes);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    scheduleLists();
+  } finally {
+    backfillRunning = false;
+  }
+}
+
+function indexAsFile(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    note: row.note || row.patient || row.diagnosis || "",
+    category: row.category,
+    date: row.date,
+    language: row.language,
+    parsed: { matched: row.matched, patient: row.patient, doctor: row.doctor, diagnosis: row.diagnosis },
+  };
+}
+
+function setPager(prefix, page, hasMore) {
+  const label = document.getElementById(`${prefix}-page`);
+  const prev = document.getElementById(`${prefix}-prev`);
+  const next = document.getElementById(`${prefix}-next`);
+  if (!label || !prev || !next) return;
+  label.textContent = String(page + 1);
+  prev.disabled = page <= 0;
+  next.disabled = !hasMore;
+}
+
+function scheduleLists() {
+  const token = ++listGeneration;
+  renderPatients(token);
+  renderFilesFromIndex(token);
+  renderArchiveFromIndex(token);
+  renderHomeFiles(token);
+  refreshSnippets(token);
+}
+
+async function renderPatients(token) {
+  const list = document.getElementById("patient-list");
+  if (!list) return;
+  const query = patientQuery;
+  const page = await sliceStore("patients", {
+    index: query ? "nameLower" : "updatedAt",
+    direction: query ? "next" : "prev",
+    range: query ? IDBKeyRange.bound(query, `${query}\uffff`) : null,
+    offset: patientPage * PAGE_SIZE,
+    limit: PAGE_SIZE,
+  });
+  if (token !== listGeneration) return;
+  if (!query) patientTotal = await countStore("patients");
+  list.innerHTML = page.rows.length
+    ? page.rows.map((row) => `<li><div class="item"><div><h3>${escapeHtml(row.name)}</h3><p>${escapeHtml(row.note || "بدون ملاحظة")}</p><div class="meta"><span class="pill">${row.fileCount || 0} ملف</span></div></div><button type="button" class="danger" data-delete-patient="${row.id}">حذف الاسم</button></div></li>`).join("")
+    : emptyItem(query ? "لا يوجد مريض بهذا الاسم." : "لا يوجد مرضى بعد.");
+  setPager("patient", patientPage, page.hasMore);
+}
+
+async function renderFilesFromIndex(token) {
+  const list = document.getElementById("file-list");
+  if (!list) return;
+  const categoryOnly = Boolean(fileCategory) && !fileQuery;
+  const page = await sliceStore("fileIndex", {
+    index: categoryOnly ? "category" : "addedAt",
+    range: categoryOnly ? IDBKeyRange.only(fileCategory) : null,
+    direction: "prev",
+    offset: filePage * PAGE_SIZE,
+    limit: PAGE_SIZE,
+    test: fileQuery
+      ? (row) => (!fileCategory || row.category === fileCategory) && String(row.search || "").includes(fileQuery)
+      : null,
+  });
+  if (token !== listGeneration) return;
+  fileTotal = await countStore("files");
+  const stat = document.getElementById("stat-files");
+  if (stat) stat.textContent = String(fileTotal);
+  list.innerHTML = page.rows.length
+    ? page.rows.map((row) => fileItem(indexAsFile(row), true)).join("")
+    : emptyItem(fileQuery || fileCategory ? "لا توجد نتائج." : "لا توجد ملفات محفوظة.");
+  setPager("file", filePage, page.hasMore);
+}
+
+async function renderHomeFiles(token) {
+  const page = await sliceStore("fileIndex", { index: "addedAt", direction: "prev", offset: 0, limit: 4 });
+  if (token !== listGeneration) return;
+  const node = document.getElementById("home-files");
+  if (!node) return;
+  node.innerHTML = page.rows.length
+    ? page.rows.map((row) => fileItem(indexAsFile(row), false)).join("")
+    : emptyItem("لم يُحفظ أي ملف بعد.");
+}
+
+async function renderArchiveFromIndex(token) {
+  const list = document.getElementById("archive-list");
+  if (!list) return;
+  const query = (document.getElementById("archive-search")?.value || "").trim().toLowerCase();
+  const filtered = Boolean(query);
+  const page = await sliceStore("fileIndex", {
+    index: filtered ? "nameLower" : "addedAt",
+    direction: "prev",
+    offset: archivePage * PAGE_SIZE,
+    limit: PAGE_SIZE,
+    test: filtered ? (row) => String(row.search || "").includes(query) : null,
+  });
+  if (token !== listGeneration) return;
+  list.innerHTML = page.rows.map((row) => `<li class="sensitive"><div class="item"><div><h3>${escapeHtml(row.name)}</h3><p>${escapeHtml(row.diagnosis || row.note || "بدون تشخيص مستخرج")}</p>
+    <div class="meta"><span class="pill">${escapeHtml(LANG_PILL[row.language] || "ملف")}</span></div></div>
+    <div class="actions"><button type="button" class="quiet" data-open="${row.id}">فتح</button><button type="button" class="danger" data-delete-file="${row.id}">حذف</button></div></div></li>`).join("") || emptyItem("لا تقارير محفوظة.");
+  const recent = filtered ? page : await sliceStore("fileIndex", { index: "addedAt", direction: "prev", offset: 0, limit: PAGE_SIZE });
+  for (const id of ["compare-a", "compare-b"]) {
+    const select = document.getElementById(id);
+    if (!select) continue;
+    const current = select.value;
+    select.innerHTML = recent.rows.map((row) => `<option value="${row.id}">${escapeHtml(row.name)}</option>`).join("");
+    if (current) select.value = current;
+  }
+  setPager("archive", archivePage, page.hasMore);
+}
+
+async function refreshSnippets(token) {
+  const page = await sliceStore("fileIndex", { index: "addedAt", direction: "prev", offset: 0, limit: 200 });
+  if (token !== listGeneration) return;
+  snippetMeds = page.rows.map((row) => row.medications).filter(Boolean).join(" · ");
+  snippetDoctors = page.rows.map((row) => `${row.doctor || ""} ${row.diagnosis || ""}`).join(" ");
+  renderHerbs();
+  renderSpecialties();
 }
 
 function uid() {
@@ -221,7 +573,7 @@ function render() {
   const upcoming = pending.filter((appt) => new Date(appt.when).getTime() >= now);
   const soon = upcoming.filter((appt) => new Date(appt.when).getTime() - now <= 48 * 60 * 60 * 1000);
 
-  $("stat-files").textContent = String(files.length);
+  $("stat-files").textContent = String(fileTotal);
   $("stat-upcoming").textContent = String(upcoming.length);
   $("stat-soon").textContent = String(soon.length);
 
@@ -232,22 +584,7 @@ function render() {
   $("home-appointments").innerHTML = pending.length
     ? pending.slice(0, 4).map((appt) => appointmentItem(appt, false)).join("")
     : emptyItem("لا توجد مواعيد قادمة.");
-  const recentFiles = [...files].sort((a, b) => b.addedAt - a.addedAt).slice(0, 4);
-  $("home-files").innerHTML = recentFiles.length
-    ? recentFiles.map((file) => fileItem(file, false)).join("")
-    : emptyItem("لم يُحفظ أي ملف بعد.");
-
-  const query = $("file-search").value.trim();
-  const visibleFiles = files
-    .filter((file) => {
-      const parsed = file.parsed || {};
-      const haystack = `${file.name} ${file.note} ${file.category} ${file.text || ""} ${parsed.patient || ""} ${parsed.doctor || ""} ${parsed.diagnosis || ""} ${parsed.medications || ""}`.toLowerCase();
-      return haystack.includes(query.toLowerCase());
-    })
-    .sort((a, b) => b.addedAt - a.addedAt);
-  $("file-list").innerHTML = visibleFiles.length
-    ? visibleFiles.map((file) => fileItem(file, true)).join("")
-    : emptyItem(query ? "لا توجد نتائج." : "لا توجد ملفات محفوظة.");
+  scheduleLists();
 
   const showDone = $("show-done").checked;
   const visibleAppts = appointments
@@ -261,7 +598,6 @@ function render() {
   renderReminders();
   renderScreenings();
   renderLabs();
-  renderArchive();
   renderAok();
   renderHerbs();
   renderSpecialties();
@@ -293,9 +629,8 @@ async function maybeNotify(due) {
 }
 
 async function refresh() {
-  const [nextFiles, nextAppointments, nextReminders, nextScreenings, nextLabs, nextTasks, nextScans, settings] =
+  const [nextAppointments, nextReminders, nextScreenings, nextLabs, nextTasks, nextScans, settings, storedFiles] =
     await Promise.all([
-      getAll("files"),
       getAll("appointments"),
       getAll("reminders"),
       getAll("screenings"),
@@ -303,8 +638,10 @@ async function refresh() {
       getAll("labTasks"),
       getAll("scans"),
       getAll("settings"),
+      countStore("files"),
     ]);
-  files = nextFiles;
+  fileTotal = storedFiles;
+  files = [];
   appointments = nextAppointments;
   reminders = nextReminders;
   screeningState = nextScreenings;
@@ -323,9 +660,11 @@ async function refresh() {
     ...(settings.find((item) => item.id === "ai") || {}),
   };
   render();
+  ensurePatientIndex().catch((error) => console.error(error));
 }
 
 function openViewer(file) {
+  if (!file) return;
   const body = $("viewer-body");
   body.replaceChildren();
   $("viewer-title").textContent = file.name;
@@ -387,6 +726,7 @@ function appendExtract(body, file) {
 }
 
 function downloadFile(file) {
+  if (!file?.blob) return;
   const url = URL.createObjectURL(file.blob);
   const link = document.createElement("a");
   link.href = url;
@@ -404,17 +744,29 @@ function bind() {
     }
     const openId = event.target.closest("[data-open]")?.dataset.open;
     if (openId) {
-      openViewer(files.find((file) => file.id === openId));
+      openViewer(await loadFile(openId));
       return;
     }
     const downloadId = event.target.closest("[data-download]")?.dataset.download;
     if (downloadId) {
-      downloadFile(files.find((file) => file.id === downloadId));
+      downloadFile(await loadFile(downloadId));
+      return;
+    }
+    const deletePatientId = event.target.closest("[data-delete-patient]")?.dataset.deletePatient;
+    if (deletePatientId && confirm("حذف الاسم من قائمة المرضى؟ الملفات تبقى محفوظة.")) {
+      await remove("patients", deletePatientId);
+      toast("حُذف الاسم");
+      scheduleLists();
       return;
     }
     const deleteFileId = event.target.closest("[data-delete-file]")?.dataset.deleteFile;
     if (deleteFileId && confirm("حذف هذا الملف من الجهاز؟")) {
+      const indexed = await getOne("fileIndex", deleteFileId);
       await remove("files", deleteFileId);
+      await remove("fileIndex", deleteFileId);
+      fileCache.delete(deleteFileId);
+      if (indexed?.patient) await touchPatient(indexed.patient, -1);
+      fileTotal = Math.max(0, fileTotal - 1);
       toast("حُذف الملف");
       await refresh();
       return;
@@ -484,7 +836,7 @@ function bind() {
     const blob = input.files[0];
     if (!blob) return;
     const read = pendingRead || (await readMedicalFile(blob, $("file-lang").value));
-    await put("files", {
+    await saveFileRecord({
       id: uid(),
       name: blob.name,
       mime: blob.type || "application/octet-stream",
@@ -637,8 +989,74 @@ function bind() {
   $("ai-drug-compare").addEventListener("click", () => runAssist("drugs"));
   $("ai-classes").addEventListener("click", () => runAssist("classes"));
 
-  $("file-search").addEventListener("input", () => render());
-  $("archive-search").addEventListener("input", () => renderArchive());
+  let listTimer = 0;
+  const queueLists = (reset) => {
+    clearTimeout(listTimer);
+    listTimer = setTimeout(() => {
+      if (reset === "files") filePage = 0;
+      if (reset === "archive") archivePage = 0;
+      if (reset === "patients") patientPage = 0;
+      scheduleLists();
+    }, 160);
+  };
+  $("file-search").addEventListener("input", () => {
+    fileQuery = $("file-search").value.trim().toLowerCase();
+    queueLists("files");
+  });
+  $("file-filter").addEventListener("change", () => {
+    fileCategory = $("file-filter").value;
+    queueLists("files");
+  });
+  $("archive-search").addEventListener("input", () => queueLists("archive"));
+  $("patient-search").addEventListener("input", () => {
+    patientQuery = $("patient-search").value.trim().toLowerCase();
+    queueLists("patients");
+  });
+  $("patient-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const name = $("patient-name").value.trim();
+    if (!name) return;
+    const note = $("patient-note").value.trim();
+    const existing = await patientByName(name.toLowerCase());
+    if (existing) {
+      existing.note = note || existing.note;
+      existing.updatedAt = Date.now();
+      await put("patients", existing);
+    } else {
+      await put("patients", {
+        id: uid(),
+        name,
+        nameLower: name.toLowerCase(),
+        note,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        fileCount: 0,
+      });
+    }
+    event.target.reset();
+    patientPage = 0;
+    toast("حُفظ المريض على هذا الجهاز");
+    scheduleLists();
+  });
+  for (const [prefix, bag] of [
+    ["patient", () => patientPage],
+    ["file", () => filePage],
+    ["archive", () => archivePage],
+  ]) {
+    $(`${prefix}-prev`).addEventListener("click", () => {
+      if (prefix === "patient") patientPage = Math.max(0, patientPage - 1);
+      if (prefix === "file") filePage = Math.max(0, filePage - 1);
+      if (prefix === "archive") archivePage = Math.max(0, archivePage - 1);
+      scheduleLists();
+    });
+    $(`${prefix}-next`).addEventListener("click", () => {
+      if (prefix === "patient") patientPage += 1;
+      if (prefix === "file") filePage += 1;
+      if (prefix === "archive") archivePage += 1;
+      scheduleLists();
+    });
+    bag();
+  }
   $("specialty-lang").addEventListener("change", () => renderSpecialties());
   $("logout").addEventListener("click", logout);
   $("hausarzt-form").addEventListener("submit", async (event) => {
@@ -667,9 +1085,13 @@ function bind() {
     await put("settings", { id: "herbs", note: herbNotes });
     toast("حُفظت الملاحظة");
   });
-  $("compare-run").addEventListener("click", () => {
-    const left = files.find((file) => file.id === $("compare-a").value);
-    const right = files.find((file) => file.id === $("compare-b").value);
+  $("compare-run").addEventListener("click", async () => {
+    const left = await loadFile($("compare-a").value);
+    const right = await loadFile($("compare-b").value);
+    if (!left || !right) {
+      toast("اختر تقريرين من القائمة");
+      return;
+    }
     const rows = compareReports(left, right);
     $("compare-output").innerHTML = rows.map((row) => `<div><strong>${escapeHtml(row.label)}</strong><div class="diff-add">${row.added.map(escapeHtml).join(" · ") || "لا إضافة"}</div><div class="diff-del">${row.removed.map(escapeHtml).join(" · ") || "لا حذف"}</div></div>`).join("");
   });
@@ -907,8 +1329,8 @@ async function markLabTask(id) {
   await refresh();
 }
 
-function localAssist(task) {
-  const latest = [...files].sort((a, b) => b.addedAt - a.addedAt)[0];
+async function localAssist(task) {
+  const latest = await newestFile();
   const parsed = latest?.parsed || {};
   if (task === "summary") {
     if (!latest?.text && !parsed.patient) return "لا يوجد ملف مستخرج بعد. ارفع ملفاً نصياً أو PDF أولاً.";
@@ -952,7 +1374,7 @@ function localAssist(task) {
 
 async function runAssist(task) {
   const output = $("ai-output");
-  const local = localAssist(task);
+  const local = await localAssist(task);
   output.textContent = local;
   if (!aiSettings.apiUrl || !aiSettings.apiKey) return;
   output.textContent = `${local}\n\nجارٍ سؤال الواجهة التي أدخلتها…`;
@@ -1035,23 +1457,7 @@ function renderHomeDoctor() {
 }
 
 function renderArchive() {
-  const list = $("archive-list");
-  if (!list) return;
-  const query = ($("archive-search").value || "").trim().toLowerCase();
-  const rows = files.filter((file) => {
-    const parsed = file.parsed || {};
-    const hay = `${file.name} ${file.note} ${file.text || ""} ${parsed.patient || ""} ${parsed.diagnosis || ""} ${parsed.medications || ""}`.toLowerCase();
-    return hay.includes(query);
-  });
-  list.innerHTML = rows.map((file) => `<li class="sensitive"><div class="item"><div><h3>${escapeHtml(file.name)}</h3><p>${escapeHtml(file.parsed?.diagnosis || file.note || "بدون تشخيص مستخرج")}</p>
-    <div class="meta"><span class="pill">${escapeHtml(LANG_PILL[file.language] || "ملف")}</span></div></div>
-    <div class="actions"><button type="button" class="quiet" data-open="${file.id}">فتح</button><button type="button" class="danger" data-delete-file="${file.id}">حذف</button></div></div></li>`).join("") || emptyItem("لا تقارير محفوظة.");
-  for (const id of ["compare-a", "compare-b"]) {
-    const select = $(id);
-    const current = select.value;
-    select.innerHTML = files.map((file) => `<option value="${file.id}">${escapeHtml(file.name)}</option>`).join("");
-    if (current) select.value = current;
-  }
+  renderArchiveFromIndex(listGeneration);
 }
 
 function renderAok() {
@@ -1068,7 +1474,7 @@ function renderAok() {
 function renderHerbs() {
   const node = $("herb-list");
   if (!node) return;
-  const meds = files.map((file) => file.parsed?.medications).filter(Boolean).join(" · ");
+  const meds = snippetMeds;
   node.innerHTML = herbCards(meds).map((item) => `<p><strong>${escapeHtml(item.plant)}</strong> ${escapeHtml(item.use)}</p>`).join("");
 }
 
@@ -1076,7 +1482,7 @@ function renderSpecialties() {
   const list = $("specialty-list");
   if (!list) return;
   const lang = $("specialty-lang").value;
-  const detected = matchSpecialties(files.map((file) => `${file.parsed?.doctor || ""} ${file.text || ""}`).join(" "));
+  const detected = matchSpecialties(snippetDoctors);
   list.innerHTML = SPECIALTIES.map((item) => {
     const hit = detected.some((entry) => entry.id === item.id);
     return `<li><div class="item"><div><h3>${escapeHtml(item[lang] || item.ar)}</h3><p>${escapeHtml([item.ar, item.de, item.en, item.uk, item.tr].join(" · "))}</p>${hit ? "<span class=\"pill ok\">مطابق لنص محفوظ</span>" : ""}</div>
@@ -1084,8 +1490,8 @@ function renderSpecialties() {
   }).join("");
 }
 
-function latestDiagnosis() {
-  const file = [...files].sort((a, b) => b.addedAt - a.addedAt)[0];
+async function latestDiagnosis() {
+  const file = await newestFile();
   return file?.parsed || {};
 }
 

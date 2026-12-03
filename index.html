@@ -157,10 +157,42 @@
 
         <div class="panel">
           <div class="panel-head">
+            <h2>المرضى</h2>
+            <input id="patient-search" type="search" placeholder="اسم المريض من أوله" />
+          </div>
+          <form id="patient-form" class="form-grid">
+            <label>الاسم<input id="patient-name" type="text" required maxlength="80" /></label>
+            <label>ملاحظة<input id="patient-note" type="text" maxlength="160" /></label>
+            <div class="form-actions wide"><button type="submit">حفظ المريض</button></div>
+          </form>
+          <p class="hint">تُعرض 40 اسماً في كل صفحة. البحث يستخدم فهرس الاسم.</p>
+          <ul id="patient-list" class="list"></ul>
+          <div class="pager">
+            <button type="button" id="patient-prev" class="ghost">السابق</button>
+            <span id="patient-page">1</span>
+            <button type="button" id="patient-next" class="ghost">التالي</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
             <h2>الملفات المحفوظة</h2>
-            <input id="file-search" type="search" placeholder="بحث بالاسم أو النص المستخرج" />
+            <input id="file-search" type="search" placeholder="بحث بالاسم أو المريض أو النص" />
+            <select id="file-filter" aria-label="تصفية النوع">
+              <option value="">كل الأنواع</option>
+              <option value="تحليل">تحليل</option>
+              <option value="أشعة">أشعة</option>
+              <option value="وصفة">وصفة</option>
+              <option value="تقرير">تقرير</option>
+              <option value="أخرى">أخرى</option>
+            </select>
           </div>
           <ul id="file-list" class="list"></ul>
+          <div class="pager">
+            <button type="button" id="file-prev" class="ghost">السابق</button>
+            <span id="file-page">1</span>
+            <button type="button" id="file-next" class="ghost">التالي</button>
+          </div>
         </div>
       </section>
 
@@ -372,6 +404,11 @@
           </div>
           <pre id="compare-output" class="ai-output sensitive"></pre>
           <ul id="archive-list" class="list"></ul>
+          <div class="pager">
+            <button type="button" id="archive-prev" class="ghost">السابق</button>
+            <span id="archive-page">1</span>
+            <button type="button" id="archive-next" class="ghost">التالي</button>
+          </div>
         </div>
       </section>
 

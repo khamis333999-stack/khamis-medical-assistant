@@ -303,6 +303,8 @@ body.locked header, body.locked main, body.locked footer { visibility: hidden; }
 .price { margin: 8px 0; font-size: 1.6rem; font-weight: 700; color: var(--teal-dark); }
 .price small { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
 .paypal-slot { min-height: 42px; }
+.pager { display: flex; gap: 8px; align-items: center; padding: 8px 12px 12px; }
+.pager button:disabled { opacity: 0.45; cursor: default; }
 .paypal-slot .placeholder-pay {
   width: 100%;
   border-radius: 10px;
