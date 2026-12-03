@@ -1,4 +1,4 @@
-const CACHE = "khamis-medical-v3";
+const CACHE = "khamis-medical-v4";
 const ASSETS = [
   "./",
   "./index.html",
@@ -11,6 +11,8 @@ const ASSETS = [
   "./extras.js",
   "./billing.js",
   "./manifest.json",
+  "./robots.txt",
+  "./sitemap.xml",
   "./reference.js",
   "./reference/bone-normal.svg",
   "./reference/chest-normal.svg",

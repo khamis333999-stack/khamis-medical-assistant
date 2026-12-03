@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://khamis333999-stack.github.io/khamis-medical-assistant/sitemap.xml
