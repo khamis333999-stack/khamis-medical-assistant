@@ -33,12 +33,23 @@ button, input, select { font: inherit; color: inherit; }
   grid-template-columns: 1.2fr 0.8fr;
   gap: 18px;
   align-items: center;
-  padding: 8px 4px 4px;
+  padding: 22px;
+  border-radius: 24px;
+  background:
+    radial-gradient(420px 180px at 100% 0%, rgba(90, 163, 196, 0.35), transparent 70%),
+    linear-gradient(135deg, #e7f6f3 0%, #f3f7e8 48%, #e4f0f8 100%);
+  border: 1px solid #c9e3dc;
 }
-.hero-copy h2 { margin: 4px 0 8px; font-size: clamp(1.4rem, 2.4vw, 2rem); }
-.hero-copy p { margin: 0; color: var(--muted); }
-.hero-kicker { color: var(--teal); font-weight: 700; }
-.hero-art { width: 100%; height: auto; display: block; }
+.hero-copy h2 { margin: 4px 0 8px; font-size: clamp(1.4rem, 2.4vw, 2rem); color: #1a4f4c; }
+.hero-copy p { margin: 0; color: #3d6b66; }
+.hero-kicker { color: #0f7a74; font-weight: 700; }
+.hero-art {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 18px;
+  box-shadow: 0 10px 24px rgba(47, 111, 159, 0.16);
+}
 .top {
   display: flex;
   justify-content: space-between;
