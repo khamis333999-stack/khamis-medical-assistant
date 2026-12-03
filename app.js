@@ -266,7 +266,7 @@ async function storeUpload(blob) {
       addedAt: Date.now(),
       text: "",
       language,
-      parsed: { kind: "أشعة" },
+      parsed: { kind: "أشعة", patient: profile.fullName || "" },
     });
     await put("scans", {
       id: uid(),
@@ -292,7 +292,7 @@ async function storeUpload(blob) {
     text: read.text,
     german: read.german,
     language: read.language,
-    parsed: read.parsed,
+    parsed: { ...(read.parsed || {}), patient: read.parsed?.patient || profile.fullName || "" },
   });
   return true;
 }
@@ -604,11 +604,11 @@ function emptyItem(text) {
 
 let lockMode = "enter";
 const LOCK_TEXT = {
-  ar: { user: "اسم المستخدم", pass: "كلمة السر", enter: "دخول", create: "حفظ والدخول", titleEnter: "دخول", titleCreate: "إنشاء قفل محلي", lang: "اللغة" },
-  de: { user: "Benutzername", pass: "Passwort", enter: "Anmelden", create: "Speichern und anmelden", titleEnter: "Anmeldung", titleCreate: "Lokale Sperre anlegen", lang: "Sprache" },
-  uk: { user: "Ім'я користувача", pass: "Пароль", enter: "Увійти", create: "Зберегти і увійти", titleEnter: "Вхід", titleCreate: "Створити локальний замок", lang: "Мова" },
-  tr: { user: "Kullanıcı adı", pass: "Parola", enter: "Giriş", create: "Kaydet ve gir", titleEnter: "Giriş", titleCreate: "Yerel kilit oluştur", lang: "Dil" },
-  en: { user: "Username", pass: "Password", enter: "Log in", create: "Save and enter", titleEnter: "Log in", titleCreate: "Create a local lock", lang: "Language" },
+  ar: { user: "اسم المستخدم", pass: "كلمة السر", enter: "دخول", create: "إنشاء كلمة السر", titleEnter: "دخول", titleCreate: "إنشاء حساب", lang: "اللغة", switchCreate: "إنشاء حساب", switchEnter: "لدي حساب", setupTitle: "بياناتك الطبية", setupHint: "أدخل بياناتك بعد كلمة السر. تُحفظ على هذا الجهاز وتُستخدم للفحوصات والملف الطبي.", name: "الاسم الكامل", age: "العمر", sex: "الجنس", female: "أنثى", male: "ذكر", weight: "الوزن (كغ)", height: "الطول (سم)", conditions: "الأمراض أو الحالات", setupSubmit: "إنشاء الملف الطبي", mismatch: "اسم المستخدم أو كلمة السر غير مطابقة", taken: "اسم المستخدم موجود" },
+  de: { user: "Benutzername", pass: "Passwort", enter: "Anmelden", create: "Passwort anlegen", titleEnter: "Anmeldung", titleCreate: "Konto anlegen", lang: "Sprache", switchCreate: "Konto anlegen", switchEnter: "Ich habe ein Konto", setupTitle: "Medizinische Angaben", setupHint: "Diese Angaben kommen nach dem Passwort. Sie bleiben auf diesem Gerät und steuern Vorsorge und die Akte.", name: "Vollständiger Name", age: "Alter", sex: "Geschlecht", female: "Weiblich", male: "Männlich", weight: "Gewicht (kg)", height: "Größe (cm)", conditions: "Erkrankungen", setupSubmit: "Akte anlegen", mismatch: "Benutzername oder Passwort stimmt nicht", taken: "Dieser Benutzername ist schon vergeben" },
+  uk: { user: "Ім'я користувача", pass: "Пароль", enter: "Увійти", create: "Створити пароль", titleEnter: "Вхід", titleCreate: "Створити обліковий запис", lang: "Мова", switchCreate: "Створити обліковий запис", switchEnter: "У мене є обліковий запис", setupTitle: "Медичні дані", setupHint: "Ці дані після пароля. Вони лишаються на цьому пристрої і керують оглядами та карткою.", name: "Повне ім'я", age: "Вік", sex: "Стать", female: "Жіноча", male: "Чоловіча", weight: "Вага (кг)", height: "Зріст (см)", conditions: "Захворювання", setupSubmit: "Створити картку", mismatch: "Ім'я або пароль не збігаються", taken: "Таке ім'я вже є" },
+  tr: { user: "Kullanıcı adı", pass: "Parola", enter: "Giriş", create: "Parola oluştur", titleEnter: "Giriş", titleCreate: "Hesap oluştur", lang: "Dil", switchCreate: "Hesap oluştur", switchEnter: "Hesabım var", setupTitle: "Tıbbi bilgiler", setupHint: "Bu bilgiler paroladan sonra gelir. Bu cihazda kalır ve taramalar ile dosyayı yönlendirir.", name: "Tam ad", age: "Yaş", sex: "Cinsiyet", female: "Kadın", male: "Erkek", weight: "Kilo (kg)", height: "Boy (cm)", conditions: "Hastalıklar", setupSubmit: "Tıbbi dosya oluştur", mismatch: "Kullanıcı adı veya parola uyuşmuyor", taken: "Bu kullanıcı adı zaten var" },
+  en: { user: "Username", pass: "Password", enter: "Log in", create: "Create password", titleEnter: "Log in", titleCreate: "Create account", lang: "Language", switchCreate: "Create account", switchEnter: "I have an account", setupTitle: "Your medical details", setupHint: "Enter these after the password. They stay on this device and drive screenings and the medical file.", name: "Full name", age: "Age", sex: "Sex", female: "Female", male: "Male", weight: "Weight (kg)", height: "Height (cm)", conditions: "Conditions", setupSubmit: "Create medical file", mismatch: "Username or password does not match", taken: "That username already exists" },
 };
 
 function paintLock(code) {
@@ -619,9 +619,25 @@ function paintLock(code) {
   if (pass) pass.textContent = text.pass;
   if ($("lock-submit")) $("lock-submit").textContent = lockMode === "create" ? text.create : text.enter;
   if ($("lock-title")) $("lock-title").textContent = lockMode === "create" ? text.titleCreate : text.titleEnter;
+  if ($("lock-switch")) $("lock-switch").textContent = lockMode === "create" ? text.switchEnter : text.switchCreate;
+  if ($("profile-setup-title")) $("profile-setup-title").textContent = text.setupTitle;
+  if ($("profile-setup-hint")) $("profile-setup-hint").textContent = text.setupHint;
+  if ($("setup-name-label")) $("setup-name-label").textContent = text.name;
+  if ($("setup-age-label")) $("setup-age-label").textContent = text.age;
+  if ($("setup-sex-label")) $("setup-sex-label").textContent = text.sex;
+  if ($("setup-weight-label")) $("setup-weight-label").textContent = text.weight;
+  if ($("setup-height-label")) $("setup-height-label").textContent = text.height;
+  if ($("setup-conditions-label")) $("setup-conditions-label").textContent = text.conditions;
+  if ($("setup-submit")) $("setup-submit").textContent = text.setupSubmit;
+  const female = $("setup-sex")?.querySelector("option[value='f']");
+  const male = $("setup-sex")?.querySelector("option[value='m']");
+  if (female) female.textContent = text.female;
+  if (male) male.textContent = text.male;
   document.querySelectorAll("#lock .lang-label").forEach((node) => {
     node.textContent = text.lang;
   });
+  if ($("lock-form")) $("lock-form").hidden = lockMode === "profile";
+  if ($("profile-setup")) $("profile-setup").hidden = lockMode !== "profile";
 }
 
 function applyLanguage(code) {
@@ -1440,6 +1456,7 @@ function showReadout(read) {
 }
 
 function currentAge() {
+  if (Number.isFinite(Number(profile.ageYears))) return Number(profile.ageYears);
   const years = ageYearsFromIso(profile.birthDate);
   return years == null ? "" : years;
 }
@@ -1902,8 +1919,9 @@ async function main() {
   $("enable-notify").hidden = !("Notification" in window) || Notification.permission === "granted";
   bind();
   const settings = await getAll("settings");
-  const account = settings.find((item) => item.id === "account");
-  lockMode = account ? "enter" : "create";
+  const accountList = (settings.find((item) => item.id === "accounts") || {}).list || [];
+  const legacy = settings.find((item) => item.id === "account");
+  lockMode = accountList.length || legacy ? "enter" : "create";
   applyLanguage(localStorage.getItem("khamis-ui-lang") || "ar");
   ["pointerdown", "keydown"].forEach((type) => document.addEventListener(type, () => {
     if (!document.body.classList.contains("locked")) armIdle();
@@ -1911,30 +1929,109 @@ async function main() {
   document.addEventListener("contextmenu", (event) => {
     if (event.target.closest(".sensitive")) event.preventDefault();
   });
+  $("lock-switch").addEventListener("click", () => {
+    lockMode = lockMode === "create" ? "enter" : "create";
+    applyLanguage(localStorage.getItem("khamis-ui-lang") || "ar");
+  });
   $("lock-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const username = $("lock-user").value.trim();
     const password = $("lock-pass").value;
-    const salt = account ? new Uint8Array(account.salt) : crypto.getRandomValues(new Uint8Array(16));
-    sessionKey = await deriveKey(password, salt);
-    if (account) {
-      const check = await decryptText(account.check);
-      if (check !== "ok" || account.username !== username) {
-        sessionKey = null;
-        toast("اسم المستخدم أو كلمة السر غير مطابقة");
+    const saved = await getAll("settings");
+    const record = saved.find((item) => item.id === "accounts") || { id: "accounts", list: [] };
+    const legacy = saved.find((item) => item.id === "account");
+    if (legacy && !record.list.some((item) => item.username === legacy.username)) {
+      if (!legacy.id) legacy.id = "legacy";
+      if (legacy.profileDone == null) legacy.profileDone = true;
+      record.list.push(legacy);
+    }
+    const text = LOCK_TEXT[localStorage.getItem("khamis-ui-lang") || "ar"] || LOCK_TEXT.ar;
+    if (lockMode === "create") {
+      if (record.list.some((item) => item.username === username)) {
+        toast(text.taken);
         return;
       }
-    } else {
-      await put("settings", { id: "account", username, salt: Array.from(salt), check: await encryptText("ok") });
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      sessionKey = await deriveKey(password, salt);
+      const account = { id: uid(), username, salt: Array.from(salt), check: await encryptText("ok"), profileDone: false };
+      record.list.push(account);
+      await put("settings", record);
+      await put("settings", { id: "account", ...account });
+      activeAccountId = account.id;
+      lockMode = "profile";
+      applyLanguage(localStorage.getItem("khamis-ui-lang") || "ar");
+      return;
     }
-    document.body.classList.remove("locked");
-    armIdle();
-    if (window.QRCode) {
-      QRCode.toCanvas($("site-qr"), "https://khamis333999-stack.github.io/khamis-medical-assistant/", { width: 148, margin: 1 });
+    const account = record.list.find((item) => item.username === username);
+    if (!account) {
+      toast(text.mismatch);
+      return;
     }
-    await refresh();
-    if (!window.__maTimer) window.__maTimer = setInterval(() => render(), 30000);
+    sessionKey = await deriveKey(password, new Uint8Array(account.salt));
+    const check = await decryptText(account.check);
+    if (check !== "ok") {
+      sessionKey = null;
+      toast(text.mismatch);
+      return;
+    }
+    activeAccountId = account.id;
+    await put("settings", { id: "account", ...account });
+    if (!account.profileDone) {
+      lockMode = "profile";
+      applyLanguage(localStorage.getItem("khamis-ui-lang") || "ar");
+      return;
+    }
+    await openApp();
   });
+  $("profile-setup").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const fullName = $("setup-name").value.trim();
+    const ageYears = Number($("setup-age").value);
+    const sex = $("setup-sex").value === "m" ? "m" : "f";
+    const weightKg = Number($("setup-weight").value);
+    const heightCm = Number($("setup-height").value);
+    const conditions = $("setup-conditions").value.trim();
+    const year = new Date().getFullYear() - ageYears;
+    const bmi = heightCm > 0 ? Math.round((weightKg / ((heightCm / 100) ** 2)) * 10) / 10 : "";
+    profile = { id: "profile", fullName, ageYears, birthDate: `${year}-01-01`, sex, weightKg, heightCm, bmi, conditions };
+    await put("settings", profile);
+    const summary = `${fullName || $("lock-user").value.trim()}\n${ageYears} · ${sex}\n${weightKg} kg · ${heightCm} cm${bmi ? ` · BMI ${bmi}` : ""}\n${conditions}`;
+    await saveFileRecord({
+      id: uid(),
+      name: `${fullName || "medical-file"}.txt`,
+      mime: "text/plain",
+      blob: new Blob([summary], { type: "text/plain" }),
+      category: "تقرير",
+      date: todayValue(),
+      note: conditions,
+      addedAt: Date.now(),
+      text: summary,
+      language: localStorage.getItem("khamis-ui-lang") || "ar",
+      parsed: { patient: fullName, diagnosis: conditions, age: String(ageYears), sex },
+    });
+    const saved = await getAll("settings");
+    const record = saved.find((item) => item.id === "accounts") || { id: "accounts", list: [] };
+    const account = record.list.find((item) => item.id === activeAccountId);
+    if (account) {
+      account.profileDone = true;
+      account.fullName = fullName;
+      await put("settings", record);
+      await put("settings", { id: "account", ...account });
+    }
+    await openApp();
+  });
+}
+
+let activeAccountId = "";
+
+async function openApp() {
+  document.body.classList.remove("locked");
+  armIdle();
+  if (window.QRCode) {
+    QRCode.toCanvas($("site-qr"), "https://khamis333999-stack.github.io/khamis-medical-assistant/", { width: 148, margin: 1 });
+  }
+  await refresh();
+  if (!window.__maTimer) window.__maTimer = setInterval(() => render(), 30000);
 }
 
 main().catch((error) => {

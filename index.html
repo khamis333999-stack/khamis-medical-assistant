@@ -569,8 +569,27 @@
           <button type="button" class="lang-btn" data-lang="en">English</button>
         </div>
         <label><span id="lock-user-label">اسم المستخدم</span><input id="lock-user" type="text" required maxlength="40" autocomplete="username" /></label>
-        <label><span id="lock-pass-label">كلمة السر</span><input id="lock-pass" type="password" required minlength="4" autocomplete="current-password" /></label>
-        <div class="form-actions wide"><button type="submit" id="lock-submit">دخول</button></div>
+        <label><span id="lock-pass-label">كلمة السر</span><input id="lock-pass" type="password" required minlength="4" autocomplete="new-password" /></label>
+        <div class="form-actions wide">
+          <button type="submit" id="lock-submit">دخول</button>
+          <button type="button" id="lock-switch" class="ghost">إنشاء حساب</button>
+        </div>
+      </form>
+      <form id="profile-setup" class="card form-grid" hidden>
+        <h2 id="profile-setup-title">بياناتك الطبية</h2>
+        <p id="profile-setup-hint" class="hint wide">أدخل بياناتك بعد كلمة السر. تُحفظ على هذا الجهاز وتُستخدم للفحوصات والملف الطبي.</p>
+        <label><span id="setup-name-label">الاسم الكامل</span><input id="setup-name" type="text" maxlength="80" /></label>
+        <label><span id="setup-age-label">العمر</span><input id="setup-age" type="number" min="0" max="120" required /></label>
+        <label><span id="setup-sex-label">الجنس</span>
+          <select id="setup-sex" required>
+            <option value="f">أنثى</option>
+            <option value="m">ذكر</option>
+          </select>
+        </label>
+        <label><span id="setup-weight-label">الوزن (كغ)</span><input id="setup-weight" type="number" min="1" max="400" step="0.1" required /></label>
+        <label><span id="setup-height-label">الطول (سم)</span><input id="setup-height" type="number" min="30" max="250" step="0.1" required /></label>
+        <label class="wide"><span id="setup-conditions-label">الأمراض أو الحالات</span><textarea id="setup-conditions" rows="3" maxlength="500"></textarea></label>
+        <div class="form-actions wide"><button type="submit" id="setup-submit">إنشاء الملف الطبي</button></div>
       </form>
     </div>
 
