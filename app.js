@@ -2559,12 +2559,6 @@ async function main() {
     }
     activeAccountId = account.id;
     await put("settings", { ...account, id: "account" });
-    if (!account.profileDone) {
-      lockMode = "profile";
-      say("Logged in");
-      applyLanguage(localStorage.getItem("khamis-ui-lang") || "en");
-      return;
-    }
     say("Logged in");
     await openApp();
     } catch (error) {
