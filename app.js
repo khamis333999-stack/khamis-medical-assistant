@@ -1574,30 +1574,45 @@ async function localAssist(task) {
   if (task === "translate") {
     const target = LANG_NAME[$("translate-lang").value] || "عربي";
     if (!latest?.text) return "لا يوجد نص مستخرج لترجمته.";
-    if (!aiSettings.apiUrl) return `الترجمة الكاملة إلى ${target} تعمل عند حفظ رابط المساعدة الآلية. النص يبقى على جهازك إلى أن تفعل ذلك.`;
+    if (!(aiSettings.apiKey || "").trim()) return `الترجمة الكاملة إلى ${target} تعمل بعد لصق مفتاح ChatGPT. النص يبقى على جهازك إلى أن تفعل ذلك.`;
     return `اطلب ترجمة هذا النص إلى ${target} مع الإبقاء على الأسماء والأرقام:\n${latest.text.slice(0, 1500)}`;
   }
   return `الأدوية المذكورة في الملف فقط:\n${meds}\nهذا عرض للنص المكتوب، وليس شرحاً علاجياً ولا تغييراً للجرعة.`;
+}
+
+function chatEndpoint() {
+  const url = (aiSettings.apiUrl || "").trim();
+  if (!url || url.includes("api.example.com")) return "https://api.openai.com/v1/chat/completions";
+  return url;
+}
+
+async function assistContext() {
+  const page = await sliceStore("fileIndex", { index: "addedAt", direction: "prev", offset: 0, limit: 12 });
+  const reports = page.rows.map((row) => [row.date, row.patient, row.diagnosis, row.medications, row.doctor, row.name].filter(Boolean).join(" · ")).join("\n");
+  const labLines = labs.slice(-20).map((item) => `${item.date || ""} ${item.testId || ""} ${item.value ?? ""}`.trim()).join("\n");
+  return `تقارير محفوظة على الجهاز:\n${reports || "لا تقارير"}\nتحاليل محفوظة:\n${labLines || "لا تحاليل"}`;
 }
 
 async function runAssist(task) {
   const output = $("ai-output");
   const local = await localAssist(task);
   output.textContent = local;
-  if (!aiSettings.apiUrl || !aiSettings.apiKey) return;
-  output.textContent = `${local}\n\nجارٍ سؤال الواجهة التي أدخلتها…`;
+  const key = (aiSettings.apiKey || "").trim();
+  if (!key) return;
+  output.textContent = `${local}\n\nجارٍ سؤال ChatGPT بالمفتاح المحفوظ على هذا الجهاز…`;
   try {
-    const response = await fetch(aiSettings.apiUrl, {
+    const context = await assistContext();
+    const response = await fetch(chatEndpoint(), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${aiSettings.apiKey}`,
+        Authorization: `Bearer ${key}`,
       },
       body: JSON.stringify({
         model: aiSettings.model || "gpt-4o-mini",
         messages: [
-          { role: "system", content: "لخّص ملاحظات المستخدم الطبية بالعربية. لا تشخّص ولا تصف علاجاً. ذكّر أن الطبيب هو من يقرر." },
-          { role: "user", content: local },
+          { role: "system", content: "أجب بالعربية اعتماداً على السجلات المعطاة فقط. لا تشخّص ولا تكتب وصفة ولا جرعة. ذكّر أن الطبيب والصيدلي هما المرجع." },
+          { role: "user", content: `${local}\n\n${context}` },
         ],
       }),
     });

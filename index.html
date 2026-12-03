@@ -367,14 +367,14 @@
       <section id="view-assist" class="view" hidden>
         <div class="card form-grid">
           <h2>اقتراحات الذكاء الاصطناعي</h2>
-          <p class="hint wide">تلخيص وتنظيم للنص الذي استخرجته أنت. لا تشخيص ولا قرار علاجي. تعمل محلياً على هذا الجهاز. يمكن اختيارياً إدخال رابط ومفتاح خاصين بك، ولا يُستخدمان إلا عندما تضغط الزر.</p>
+          <p class="hint wide">بدون مفتاح تبقى الاقتراحات على هذا الجهاز. إذا لصقت مفتاح ChatGPT الخاص بك، تُرسل التقارير والأدوية المحفوظة إلى واجهة OpenAI فقط عندما تضغط زراً. لا تشخيص ولا وصفة.</p>
           <label class="wide">
-            رابط الواجهة (اختياري)
-            <input id="ai-url" type="url" placeholder="https://api.example.com/v1/chat/completions" />
+            رابط بديل (اتركه فارغاً لاستخدام OpenAI)
+            <input id="ai-url" type="url" placeholder="https://api.openai.com/v1/chat/completions" />
           </label>
           <label>
-            المفتاح (اختياري)
-            <input id="ai-key" type="password" autocomplete="off" />
+            مفتاح ChatGPT (تدخله أنت)
+            <input id="ai-key" type="password" autocomplete="off" placeholder="يُحفظ على هذا الجهاز فقط" />
           </label>
           <label>
             اسم النموذج
